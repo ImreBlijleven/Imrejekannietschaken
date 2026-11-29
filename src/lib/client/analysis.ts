@@ -5,11 +5,13 @@ import { getAnalysisEngine } from "../chess/engine-browser";
 import type { AnalysisResult } from "../chess/engine-core";
 import { classify } from "../chess/evaluation";
 import { detectPattern } from "../chess/patterns";
-import { buildFocusFact, currentFact, movesMentioned, patternFacts, whatIfFact } from "../coach/facts";
+import { buildFocusFact, currentFact, movesMentioned, patternFacts, puzzleFact, whatIfFact } from "../coach/facts";
 import type { CoachFacts } from "../coach/types";
 import { getRepository } from "../db/dexie-repository";
 import type { PlyRecord } from "../db/types";
 import { loadSettings } from "./settings";
+import { THEME_NAMES, type PuzzleItem } from "../training/puzzles";
+import { uciToMove } from "../chess/uci";
 
 const cache = new Map<string, Promise<AnalysisResult>>();
 
@@ -84,5 +86,62 @@ export async function buildFacts(args: {
     current,
     whatIf,
     patterns: patternFacts(stats),
+  };
+}
+
+/** Coach-feiten voor een opgeloste puzzel, inclusief je foute pogingen en zetten uit de vraag. */
+export async function buildPuzzleFacts(args: {
+  item: PuzzleItem;
+  tried: { fen: string; san: string }[];
+  question: string;
+}): Promise<CoachFacts> {
+  const { item, tried, question } = args;
+  const game = new Chess(item.startFen);
+  let setup: { fen: string; san: string } | undefined;
+  if (item.setupMove) {
+    const before = game.fen();
+    setup = { fen: before, san: game.move(uciToMove(item.setupMove)).san };
+  }
+  const fen = game.fen();
+  const end = new Chess(fen);
+  for (const u of item.solution) {
+    try {
+      end.move(uciToMove(u));
+    } catch {
+      break;
+    }
+  }
+  const afterOf = (f: string, san: string) => {
+    const c = new Chess(f);
+    c.move(san);
+    return c.fen();
+  };
+  const [analysisStart, analysisEnd, triedAnalyses] = await Promise.all([
+    analyse(fen, 1),
+    end.isGameOver() ? Promise.resolve(undefined) : analyse(end.fen(), 1),
+    Promise.all(tried.map((t) => analyse(afterOf(t.fen, t.san), 1))),
+  ]);
+  const puzzle = puzzleFact({
+    fen,
+    solutionUci: item.solution,
+    analysisStart,
+    analysisEnd,
+    themes: (item.themes ?? []).map((t) => THEME_NAMES[t]).filter(Boolean),
+    tried: tried.map((t, i) => ({ ...t, analysisAfter: triedAnalyses[i] })),
+    setup,
+  });
+
+  const skip = new Set([puzzle.solution.sanMoves[0], ...tried.filter((t) => t.fen === fen).map((t) => t.san)]);
+  const whatIf = [];
+  for (const san of movesMentioned(question, fen).filter((s) => !skip.has(s)))
+    whatIf.push(whatIfFact(fen, san, await analyse(afterOf(fen, san), 1)));
+
+  return {
+    playerColor: fen.split(" ")[1] === "w" ? "wit" : "zwart",
+    pgn: game.pgn(),
+    currentFen: fen,
+    puzzle,
+    whatIf,
+    patterns: [],
   };
 }

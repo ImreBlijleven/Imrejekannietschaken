@@ -11,6 +11,7 @@ STRIKTE REGELS (belangrijker dan al het andere):
 
 STIJL:
 - Leg in 2 à 3 korte zinnen uit WAT er op het bord gebeurt: wat de zet misdeed of goed deed, wat de tegenstander nu kan doen, en wat de betere zet bereikt.
+- Bij een PUZZEL: leg uit waarom de oplossing werkt en, als ernaar gevraagd wordt, waarom een geprobeerde zet niet werkt (met de weerlegging uit FEITEN).
 - Begin direct met de inhoud. Herhaal de vraag of de beoordeling niet ("Dit was een fout omdat...").
 - Gewone tekst: geen kopjes, opsommingen, vet, cursief of code-opmaak.
 - Spreek de speler aan met "je".`;
@@ -78,12 +79,38 @@ export function factsToText(f: CoachFacts): string {
     f.current.lines.forEach((l, i) => lines.push(`  ${i + 1}. ${l.text}`));
   }
 
+  if (f.puzzle) {
+    const pz = f.puzzle;
+    lines.push("");
+    lines.push(`PUZZEL (${pz.fen.split(" ")[1] === "w" ? "wit" : "zwart"} aan zet), FEN: ${pz.fen}`);
+    if (pz.themes.length) lines.push(`- Thema (volgens Lichess): ${pz.themes.join(", ")}`);
+    lines.push(`- Oplossing: ${pz.solution.text}`);
+    if (pz.followUp?.text) lines.push(`- Sterkste vervolg daarna volgens Stockfish: ${pz.followUp.text}`);
+    if (pz.insights.length) {
+      lines.push(`- POSITIEFEITEN:`);
+      for (const i of pz.insights) lines.push(`  • ${i}`);
+    }
+    const color = pz.fen.split(" ")[1] === "w" ? "wit" : "zwart";
+    if (pz.tried.length) {
+      lines.push(`- Foute pogingen van de speler, met de weerlegging volgens Stockfish:`);
+      for (const t of pz.tried) lines.push(`  • ${t.text} (${compared(t.eval, pz.solution.eval, color)})`);
+    }
+  }
+
   if (f.whatIf.length) {
     const m = f.focus;
     lines.push("");
     lines.push(`"WAT ALS"-ANALYSES (andere zetten in dezelfde stelling):`);
     for (const w of f.whatIf)
-      lines.push(`- ${w.text}${m?.bestMoves[0] ? ` (${compared(w.eval, m.bestMoves[0].eval, m.color)})` : ""}`);
+      lines.push(
+        `- ${w.text}${
+          m?.bestMoves[0]
+            ? ` (${compared(w.eval, m.bestMoves[0].eval, m.color)})`
+            : f.puzzle
+              ? ` (${compared(w.eval, f.puzzle.solution.eval, f.puzzle.fen.split(" ")[1] === "w" ? "wit" : "zwart")})`
+              : ""
+        }`,
+      );
   }
 
   if (f.patterns.length) {

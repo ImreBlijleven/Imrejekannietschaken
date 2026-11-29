@@ -5,12 +5,13 @@ import { Chess } from "chess.js";
 import { Chessboard, type Arrow } from "react-chessboard";
 import { ArrowLeft, Check, ChevronRight, LoaderCircle, RotateCcw, X } from "lucide-react";
 import { getRepository } from "@/lib/db/dexie-repository";
-import { analyse } from "@/lib/client/analysis";
+import { analyse, buildPuzzleFacts } from "@/lib/client/analysis";
 import { classify } from "@/lib/chess/evaluation";
 import { uciToMove } from "@/lib/chess/uci";
 import { buildHints } from "@/lib/training/hints";
 import { loadPuzzleRating, updatePuzzleRating, type PuzzleItem } from "@/lib/training/puzzles";
 import { DrawButton, useArrowDrawing } from "./ArrowDrawing";
+import { CoachChat } from "./CoachChat";
 import { HintButton, HintText, hintBoard } from "./Hint";
 import { BOARD_STYLE, Button, IconButton, KEYS, useKeyShortcuts } from "./ui";
 
@@ -49,6 +50,7 @@ export function PuzzleSession({
   const [hintLevel, setHintLevel] = useState(0);
   const [moveFrom, setMoveFrom] = useState<string | null>(null);
   const [round, setRound] = useState(0);
+  const [tried, setTried] = useState<{ fen: string; san: string }[]>([]); // foute pogingen, voor de coach
 
   const item = items?.[index];
   const offset = item?.setupMove ? 1 : 0; // aantal zetten vóór de opgave
@@ -103,6 +105,7 @@ export function PuzzleSession({
     setMessage(null);
     setHintLevel(0);
     setMoveFrom(null);
+    setTried([]);
     setPhase("start");
   }
 
@@ -156,6 +159,7 @@ export function PuzzleSession({
           void finish(!failed, failed ? "Opgelost, met hulp." : `Goed! ${m.san} is net zo sterk.`);
         } else {
           setFailed(true);
+          setTried((t) => [...t, { fen: fenBefore, san: m.san }]);
           setMessage({ text: `${m.san} is niet de beste zet. Probeer het nog eens.`, tone: "fout" });
           setPhase("zet");
         }
@@ -164,6 +168,9 @@ export function PuzzleSession({
     }
 
     setFailed(true);
+    setTried((t) =>
+      t.some((x) => x.fen === fenBefore && x.san === m.san) ? t : [...t, { fen: fenBefore, san: m.san }],
+    );
     setMessage({ text: `${m.san} is niet de oplossing. Probeer het nog eens.`, tone: "fout" });
     return false;
   }
@@ -378,6 +385,14 @@ export function PuzzleSession({
               {index + 1 < items.length ? "Volgende" : "Bekijk resultaat"}{" "}
               <ChevronRight className="size-4" aria-hidden />
             </Button>
+            {item && (
+              <CoachChat
+                key={`${round}:${index}`}
+                placeholder="Waarom werkt een zet wel of niet?"
+                suggestions={["Waarom werkt dit?", ...tried.slice(-2).map((t) => `Waarom werkt ${t.san} niet?`)]}
+                buildFacts={(question) => buildPuzzleFacts({ item, tried, question })}
+              />
+            )}
           </section>
         )}
       </div>

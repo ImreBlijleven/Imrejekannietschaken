@@ -50,6 +50,11 @@ export function allowedMoves(f: CoachFacts): Set<string> {
     // moeten uit een engine-variant komen.
     all.push(...legalSans(f.focus.fenBefore));
   }
+  if (f.puzzle) {
+    const pz = f.puzzle;
+    all.push(...pz.solution.sanMoves, ...(pz.followUp?.sanMoves ?? []), ...legalSans(pz.fen));
+    for (const t of pz.tried) all.push(t.san, ...t.sanMoves);
+  }
   for (const w of f.whatIf) all.push(w.san, ...w.sanMoves);
   for (const l of f.current?.lines ?? []) all.push(...l.sanMoves);
   all.push(...legalSans(f.currentFen));

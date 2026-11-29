@@ -5,7 +5,7 @@ import type { AnalysisResult, EngineLine } from "../chess/engine-core";
 import { formatScore, winPercent, LABEL_TEXT, type Label } from "../chess/evaluation";
 import { CATEGORY_TEXT, type Category } from "../chess/patterns";
 import { formatLine, uciLineToSan } from "../chess/uci";
-import type { FocusMoveFact, LineFact, PatternFact, WhatIfFact } from "./types";
+import type { FocusMoveFact, LineFact, PatternFact, PuzzleFact, WhatIfFact } from "./types";
 import type { PatternStat } from "../db/repository";
 import { describeLine, describeMove, hangingPieces } from "./describe";
 
@@ -137,4 +137,55 @@ export function movesMentioned(question: string, fen: string): string[] {
 
 export function patternFacts(stats: PatternStat[]): PatternFact[] {
   return stats.slice(0, 5).map((s) => ({ text: CATEGORY_TEXT[s.category], count: s.count, recent: s.recent }));
+}
+
+/**
+ * Feiten voor een opgeloste puzzel: de oplossing in woorden, het vervolg en de foute pogingen.
+ * `solutionUci` begint in `fen` (de stelling van de opgave).
+ */
+export function puzzleFact(args: {
+  fen: string;
+  solutionUci: string[];
+  analysisStart: AnalysisResult; // analyse van `fen`, voor de vergelijking met andere zetten
+  analysisEnd?: AnalysisResult; // analyse na de laatste zet van de oplossing
+  themes: string[];
+  tried: { fen: string; san: string; analysisAfter: AnalysisResult }[];
+  setup?: { fen: string; san: string }; // zet van de tegenstander vlak vóór de opgave
+}): PuzzleFact {
+  const { fen } = args;
+  const sanMoves = uciLineToSan(fen, args.solutionUci, 12);
+  const solution: LineFact = {
+    text: formatLine(fen, sanMoves),
+    sanMoves,
+    eval: args.analysisStart.lines[0] ? formatScore(args.analysisStart.lines[0].score) : "0.00",
+  };
+  const end = new Chess(fen);
+  for (const san of sanMoves) end.move(san);
+  const followUp =
+    args.analysisEnd?.lines[0] && !end.isGameOver() ? lineFact(end.fen(), args.analysisEnd.lines[0], 4) : undefined;
+
+  const toMove = fen.split(" ")[1] as "w" | "b";
+  const opp = toMove === "w" ? "b" : "w";
+  const insights: string[] = [];
+  if (args.setup) insights.push(`Laatste zet van de tegenstander: ${describeMove(args.setup.fen, args.setup.san)}.`);
+  const mine = hangingPieces(fen, toMove);
+  if (mine.length) insights.push(`Bij de speler stond onder vuur: ${mine.join(", ")}.`);
+  const theirs = hangingPieces(fen, opp);
+  if (theirs.length) insights.push(`Bij de tegenstander stond onder vuur: ${theirs.join(", ")}.`);
+  insights.push(`Oplossing stap voor stap: ${describeLine(fen, sanMoves, sanMoves.length).join("; ")}.`);
+  if (end.isCheckmate()) insights.push("De oplossing eindigt met mat.");
+  else {
+    const left = hangingPieces(end.fen(), opp);
+    if (left.length) insights.push(`Na de oplossing staat bij de tegenstander onder vuur: ${left.join(", ")}.`);
+  }
+
+  const tried = args.tried.map((t) => whatIfFact(t.fen, t.san, t.analysisAfter));
+  for (const t of args.tried) {
+    const c = new Chess(t.fen);
+    c.move(t.san);
+    const reply = t.analysisAfter.lines[0] ? uciLineToSan(c.fen(), t.analysisAfter.lines[0].pv, 3) : [];
+    const parts = [describeMove(t.fen, t.san), ...describeLine(c.fen(), reply, 3)];
+    insights.push(`Poging ${t.san} en de weerlegging: ${parts.join("; ")}.`);
+  }
+  return { fen, themes: args.themes, solution, followUp, insights, tried };
 }

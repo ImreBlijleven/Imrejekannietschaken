@@ -35,12 +35,23 @@ export interface PatternFact {
   recent: number;
 }
 
+/** Een puzzel (of eigen fout als opgave) die net is opgelost. */
+export interface PuzzleFact {
+  fen: string; // stelling van de opgave
+  themes: string[]; // Lichess-thema's in het Nederlands
+  solution: LineFact; // de oplossing (jouw zetten en de antwoorden)
+  followUp?: LineFact; // sterkste vervolg na de laatste zet van de oplossing
+  insights: string[];
+  tried: WhatIfFact[]; // foute pogingen, met de weerlegging volgens Stockfish
+}
+
 export interface CoachFacts {
   playerColor: "wit" | "zwart";
   pgn: string;
   currentFen: string;
   focus?: FocusMoveFact;
   current?: { lines: LineFact[]; insights: string[] }; // analyse van de huidige stelling (zonder focuszet)
+  puzzle?: PuzzleFact;
   whatIf: WhatIfFact[];
   patterns: PatternFact[];
 }
