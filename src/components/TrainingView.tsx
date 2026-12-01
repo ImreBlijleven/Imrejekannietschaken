@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Chess } from "chess.js";
 import { Chessboard, type Arrow } from "react-chessboard";
-import { ArrowLeft, ChevronRight, Flame, LoaderCircle, RotateCcw, Star, Swords } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronRight, Flame, LoaderCircle, RotateCcw, Star, Swords } from "lucide-react";
 import { getRepository } from "@/lib/db/dexie-repository";
 import type { DrillRecord } from "@/lib/db/types";
 import {
@@ -22,8 +23,10 @@ import {
 } from "@/lib/training/drills";
 import { bookMoves, lineLength, pickBookMove } from "@/lib/training/tree";
 import { analyse, buildFacts } from "@/lib/client/analysis";
-import { classify, winPercent } from "@/lib/chess/evaluation";
+import { classify } from "@/lib/chess/evaluation";
 import { ELO_MAX, ELO_MIN, newGame } from "@/lib/client/game-flow";
+import { startGameFrom } from "@/lib/client/start-game";
+import { theoryFor } from "@/lib/training/theory";
 import { CoachChat } from "./CoachChat";
 import { PuzzleSession } from "./PuzzleSession";
 import { markTrainedToday, trainingStreak } from "@/lib/training/streak";
@@ -58,29 +61,6 @@ function Stars({ n }: { n: number }) {
       ))}
     </span>
   );
-}
-
-/** Start een partij vanuit een oefening en open die op het speelscherm. */
-async function startGameFrom(
-  router: ReturnType<typeof useRouter>,
-  side: Side,
-  elo: number,
-  from: Parameters<typeof newGame>[3],
-) {
-  const repo = getRepository();
-  const ongoing = await repo.getOngoingGame();
-  if (ongoing) await repo.saveGame({ ...ongoing, status: "afgelopen", result: "*", endReason: "afgebroken" });
-  const game = newGame(side, elo, "training", from);
-  const last = game.plies.at(-1);
-  if (last) {
-    // Evaluatie van de eindstelling van de theorie, voor de winstkansbalk.
-    last.evalAfter = (await analyse(last.fenAfter, 1)).lines[0]?.score ?? { cp: 0 };
-    last.bookEval = true;
-    // Middenspel-plan: winstkans bij de start onthouden als maatstaf.
-    if (from?.goal === "plan") game.goalBaseline = winPercent(last.evalAfter, side);
-  }
-  await repo.saveGame(game);
-  router.push(`/?hervat=${game.id}`);
 }
 
 function storedElo(): number {
@@ -555,15 +535,20 @@ export function TrainingView() {
           <span className="num">rating {puzzleRating}</span>
         </h2>
         <div className="grid grid-cols-2 gap-2">
-          {tacticThemes.map((t) => (
-            <button
-              key={t}
-              onClick={() => startThemes(THEME_NAMES[t], [t])}
-              className="min-h-12 rounded-lg bg-[var(--panel)] px-3 text-left text-sm font-medium hover:bg-[var(--border)]"
-            >
-              {THEME_NAMES[t]}
-            </button>
-          ))}
+          {tacticThemes.map((t) => {
+            const theory = theoryFor({ theme: t });
+            return (
+              <div key={t} className="flex min-h-12 rounded-lg bg-[var(--panel)]">
+                <button
+                  onClick={() => startThemes(THEME_NAMES[t], [t])}
+                  className="min-w-0 flex-1 rounded-lg px-3 text-left text-sm font-medium hover:bg-[var(--border)]"
+                >
+                  {THEME_NAMES[t]}
+                </button>
+                {theory && <TheoryLink id={theory} name={THEME_NAMES[t]} />}
+              </div>
+            );
+          })}
         </div>
       </section>
 
@@ -667,11 +652,11 @@ export function TrainingView() {
         <h2 className="text-sm text-[var(--muted)]">Eindspel</h2>
         <ul className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
           {POSITIONS.map((p) => (
-            <li key={p.id}>
+            <li key={p.id} className="flex items-center">
               <button
                 onClick={() => startPosition(p)}
                 disabled={starting !== null}
-                className="flex min-h-14 w-full items-center gap-3 px-1 text-left disabled:opacity-60"
+                className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-1 text-left disabled:opacity-60"
               >
                 <span className="min-w-0 flex-1 font-medium">{p.name}</span>
                 <span className="text-sm text-[var(--muted)]">
@@ -683,10 +668,25 @@ export function TrainingView() {
                   <ChevronRight className="size-4 shrink-0 text-[var(--muted)]" aria-hidden />
                 )}
               </button>
+              {theoryFor({ position: p.id }) && <TheoryLink id={theoryFor({ position: p.id })!} name={p.name} />}
             </li>
           ))}
         </ul>
       </section>
     </div>
+  );
+}
+
+/** Klein boek-icoon naar de theoriepagina van een oefening. */
+function TheoryLink({ id, name }: { id: string; name: string }) {
+  return (
+    <Link
+      href={`/oefenen/theorie/${id}`}
+      aria-label={`Theorie: ${name}`}
+      title="Theorie"
+      className="inline-flex size-12 shrink-0 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--border)] hover:text-[var(--fg)] sm:size-11"
+    >
+      <BookOpen className="size-[18px]" aria-hidden />
+    </Link>
   );
 }

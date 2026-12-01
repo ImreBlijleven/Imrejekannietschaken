@@ -109,6 +109,7 @@ vormen ze een boom. `variations` geeft namen aan beginreeksen; de langste passen
 
 ```bash
 npm run check-drills   # elke zet legaal en geen fout volgens Stockfish; situaties winnend
+npm run check-theory   # theoriepagina's: zetten legaal, pijlen geldig, geen fout volgens Stockfish
 ```
 
 ## Puzzels bijwerken

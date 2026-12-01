@@ -1,0 +1,57 @@
+// Controleert de theoriepagina's: zetten legaal, pijlen en velden geldig, geen fout volgens Stockfish,
+// en de oefening of het thema waarnaar de pagina verwijst bestaat.
+// Gebruik: npm run check-theory
+import { readFileSync } from "node:fs";
+import { Chess } from "chess.js";
+import { createNodeEngine } from "./node-engine.mts";
+import { THEORY, type TheoryMarks } from "../src/lib/training/theory";
+import { POSITIONS } from "../src/lib/training/drills";
+import { classify } from "../src/lib/chess/evaluation";
+
+await new Promise((r) => setTimeout(r, 500));
+const { engine, terminate } = createNodeEngine();
+const themes: string[] = JSON.parse(readFileSync("public/puzzles.json", "utf8")).themes;
+const SQ = /^[a-h][1-8]$/;
+let problems = 0;
+const fail = (msg: string) => {
+  console.log(`✗ ${msg}`);
+  problems++;
+};
+const checkMarks = (id: string, where: string, m: TheoryMarks) => {
+  for (const s of [...(m.squares ?? []), ...(m.arrows ?? []).flatMap(([a, b]) => [a, b])])
+    if (!SQ.test(s)) fail(`${id} ${where}: ongeldig veld "${s}"`);
+};
+
+for (const t of THEORY) {
+  if (THEORY.filter((x) => x.id === t.id).length > 1) fail(`${t.id}: id komt dubbel voor`);
+  if ("position" in t.practice && !POSITIONS.some((p) => "position" in t.practice && p.id === t.practice.position))
+    fail(`${t.id}: oefening "${t.practice.position}" bestaat niet`);
+  if ("theme" in t.practice && !themes.includes(t.practice.theme))
+    fail(`${t.id}: thema "${t.practice.theme}" niet in puzzles.json`);
+  checkMarks(t.id, "start", t.start);
+  const c = new Chess(t.fen);
+  if (c.turn() !== t.side) fail(`${t.id}: jouw kant (${t.side}) is niet aan zet in de beginstelling`);
+  for (const [i, step] of t.steps.entries()) {
+    checkMarks(t.id, `zet ${i + 1}`, step);
+    const fenBefore = c.fen();
+    try {
+      c.move(step.san);
+    } catch {
+      fail(`${t.id}: zet ${i + 1} "${step.san}" is illegaal`);
+      break;
+    }
+    if (c.isGameOver()) continue;
+    const before = await engine.analyse(fenBefore, { depth: 16 });
+    const after = await engine.analyse(c.fen(), { depth: 16 });
+    const mover = fenBefore.split(" ")[1] as "w" | "b";
+    const { label, drop } = classify(before.lines[0].score, after.lines[0].score, mover, false);
+    if (label === "fout" || label === "blunder")
+      fail(`${t.id}: ${step.san} is een ${label} (verlies ${drop.toFixed(2)})`);
+    else if (label === "onnauwkeurig")
+      console.log(`· ${t.id}: ${step.san} is onnauwkeurig (verlies ${drop.toFixed(2)})`);
+  }
+  console.log(`✓ ${t.id} (${t.steps.length} zetten)`);
+}
+terminate();
+console.log(problems ? `\n${problems} probleem/problemen` : "\nAlles in orde");
+process.exit(problems ? 1 : 0);
