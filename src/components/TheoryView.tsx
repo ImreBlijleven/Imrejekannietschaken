@@ -148,7 +148,7 @@ export function TheoryView({ page }: { page: TheoryPage }) {
                 </span>
               </p>
               <p className="text-sm text-[var(--muted)]">{whatText(positions[step - 1].fen, current.san)}</p>
-              <p className="text-pretty text-[15px] leading-relaxed">{current.why}</p>
+              {current.why && <p className="text-pretty text-[15px] leading-relaxed">{current.why}</p>}
             </>
           ) : (
             <p className="text-pretty text-[15px] leading-relaxed">{page.start.text}</p>
@@ -184,6 +184,20 @@ export function TheoryView({ page }: { page: TheoryPage }) {
             ))}
           </ul>
         </section>
+
+        {page.lichessId && (
+          <p className="text-xs text-[var(--muted)]">
+            Stelling uit een{" "}
+            <a
+              href={`https://lichess.org/training/${page.lichessId}`}
+              target="_blank"
+              rel="noreferrer"
+              className="underline underline-offset-2"
+            >
+              Lichess-puzzel
+            </a>
+          </p>
+        )}
 
         <Button variant="primary" block onClick={practice} disabled={starting}>
           {starting ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null} Oefen dit

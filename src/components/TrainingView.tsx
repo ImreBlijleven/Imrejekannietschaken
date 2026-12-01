@@ -518,14 +518,15 @@ export function TrainingView() {
             </button>
           </li>
         )}
-        <li>
-          <button onClick={() => startThemes("Verdedigen", ["defensiveMove"])} className={row}>
+        <li className="flex items-center">
+          <button onClick={() => startThemes("Verdedigen", ["defensiveMove"])} className={`${row} min-w-0 flex-1`}>
             <span className="min-w-0 flex-1">
               <span className="block font-medium">Verdedigen</span>
               <span className="block text-sm text-[var(--muted)]">Vind de enige zet die houdt</span>
             </span>
             <ChevronRight className="size-4 shrink-0 text-[var(--muted)]" aria-hidden />
           </button>
+          <TheoryLink id="defensiveMove" name="Verdedigen" />
         </li>
       </ul>
 

@@ -6,7 +6,7 @@ import { Chess } from "chess.js";
 import { createNodeEngine } from "./node-engine.mts";
 import { THEORY, type TheoryMarks } from "../src/lib/training/theory";
 import { POSITIONS } from "../src/lib/training/drills";
-import { classify } from "../src/lib/chess/evaluation";
+import { classify, winPercent } from "../src/lib/chess/evaluation";
 
 await new Promise((r) => setTimeout(r, 500));
 const { engine, terminate } = createNodeEngine();
@@ -40,15 +40,22 @@ for (const t of THEORY) {
       fail(`${t.id}: zet ${i + 1} "${step.san}" is illegaal`);
       break;
     }
-    if (c.isGameOver()) continue;
+    if (c.isGameOver()) {
+      if (i < t.steps.length - 1) fail(`${t.id}: partij is na ${step.san} al afgelopen`);
+      continue;
+    }
     const before = await engine.analyse(fenBefore, { depth: 16 });
     const after = await engine.analyse(c.fen(), { depth: 16 });
     const mover = fenBefore.split(" ")[1] as "w" | "b";
     const { label, drop } = classify(before.lines[0].score, after.lines[0].score, mover, false);
-    if (label === "fout" || label === "blunder")
+    // Alleen afkeuren als de uitkomst verslechtert (winst → remise, remise → verlies). In beslist gewonnen
+    // eindspelen springt de engine tussen "+5" en "mat in n"; dat is geen fout in de lijn.
+    const outcome = (pct: number) => (pct >= 70 ? 2 : pct <= 30 ? 0 : 1);
+    const worse = outcome(winPercent(after.lines[0].score, mover)) < outcome(winPercent(before.lines[0].score, mover));
+    if ((label === "fout" || label === "blunder") && worse)
       fail(`${t.id}: ${step.san} is een ${label} (verlies ${drop.toFixed(2)})`);
-    else if (label === "onnauwkeurig")
-      console.log(`· ${t.id}: ${step.san} is onnauwkeurig (verlies ${drop.toFixed(2)})`);
+    else if (label !== "beste" && label !== "goed" && !worse && outcome(winPercent(before.lines[0].score, mover)) === 1)
+      console.log(`· ${t.id}: ${step.san} is ${label} (verlies ${drop.toFixed(2)})`);
   }
   console.log(`✓ ${t.id} (${t.steps.length} zetten)`);
 }
