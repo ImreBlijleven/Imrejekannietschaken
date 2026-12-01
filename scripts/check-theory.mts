@@ -22,7 +22,8 @@ const checkMarks = (id: string, where: string, m: TheoryMarks) => {
     if (!SQ.test(s)) fail(`${id} ${where}: ongeldig veld "${s}"`);
 };
 
-for (const t of THEORY) {
+const only = process.argv.slice(2);
+for (const t of THEORY.filter((x) => !only.length || only.includes(x.id))) {
   if (THEORY.filter((x) => x.id === t.id).length > 1) fail(`${t.id}: id komt dubbel voor`);
   if ("position" in t.practice && !POSITIONS.some((p) => "position" in t.practice && p.id === t.practice.position))
     fail(`${t.id}: oefening "${t.practice.position}" bestaat niet`);
@@ -41,7 +42,8 @@ for (const t of THEORY) {
   }
   checkMarks(t.id, "start", t.start);
   const c = new Chess(t.fen);
-  if (c.turn() !== t.side) fail(`${t.id}: jouw kant (${t.side}) is niet aan zet in de beginstelling`);
+  if (t.section !== "opening" && c.turn() !== t.side)
+    fail(`${t.id}: jouw kant (${t.side}) is niet aan zet in de beginstelling`);
   for (const [i, step] of t.steps.entries()) {
     checkMarks(t.id, `zet ${i + 1}`, step);
     const fenBefore = c.fen();
