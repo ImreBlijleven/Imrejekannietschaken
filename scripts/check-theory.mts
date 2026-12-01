@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { Chess } from "chess.js";
 import { createNodeEngine } from "./node-engine.mts";
 import { THEORY, type TheoryMarks } from "../src/lib/training/theory";
-import { POSITIONS } from "../src/lib/training/drills";
+import { OPENINGS, POSITIONS } from "../src/lib/training/drills";
 import { classify, winPercent } from "../src/lib/chess/evaluation";
 
 await new Promise((r) => setTimeout(r, 500));
@@ -28,6 +28,17 @@ for (const t of THEORY) {
     fail(`${t.id}: oefening "${t.practice.position}" bestaat niet`);
   if ("theme" in t.practice && !themes.includes(t.practice.theme))
     fail(`${t.id}: thema "${t.practice.theme}" niet in puzzles.json`);
+  if ("opening" in t.practice) {
+    const drill = OPENINGS.find((o) => "opening" in t.practice && o.id === t.practice.opening);
+    if (!drill) fail(`${t.id}: opening "${t.practice.opening}" bestaat niet`);
+    else {
+      // Hoofdlijn = eerste lijn van de oefening, zodat theorie en oefening niet uit elkaar lopen.
+      if (t.steps.map((x) => x.san).join(" ") !== drill.lines[0].join(" "))
+        fail(`${t.id}: hoofdlijn wijkt af van de oefening (${drill.lines[0].join(" ")})`);
+      for (const v of t.variations ?? []) if (!v.idea) fail(`${t.id}: variant "${v.name}" heeft geen idee`);
+      for (const step of t.steps) if (!step.why) fail(`${t.id}: ${step.san} heeft geen uitleg`);
+    }
+  }
   checkMarks(t.id, "start", t.start);
   const c = new Chess(t.fen);
   if (c.turn() !== t.side) fail(`${t.id}: jouw kant (${t.side}) is niet aan zet in de beginstelling`);

@@ -76,7 +76,7 @@ function storedElo(): number {
 
 type Feedback = { kind: "ok" | "ook" | "fout"; text: string; arrow?: { from: string; to: string } };
 
-function OpeningDrillView({ drill, side, onExit }: { drill: OpeningDrill; side: Side; onExit: () => void }) {
+export function OpeningDrillView({ drill, side, onExit }: { drill: OpeningDrill; side: Side; onExit: () => void }) {
   const router = useRouter();
   const [moves, setMoves] = useState<string[]>([]);
   const [mistakes, setMistakes] = useState(0);
@@ -630,11 +630,12 @@ export function TrainingView() {
         <ul className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
           {OPENINGS.map((o) => {
             const rec = stats.get(`${o.id}:${side}`);
+            const theory = theoryFor({ opening: o.id });
             return (
-              <li key={o.id}>
+              <li key={o.id} className="flex items-center">
                 <button
                   onClick={() => setActive(o)}
-                  className="flex min-h-16 w-full items-center gap-3 px-1 py-2.5 text-left"
+                  className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-1 py-2.5 text-left"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{openingName(o, side)}</span>
@@ -643,6 +644,7 @@ export function TrainingView() {
                   <Stars n={Math.min(3, rec?.streak ?? 0)} />
                   <ChevronRight className="size-4 shrink-0 text-[var(--muted)]" aria-hidden />
                 </button>
+                {theory && <TheoryLink id={theory} name={openingName(o, side)} />}
               </li>
             );
           })}

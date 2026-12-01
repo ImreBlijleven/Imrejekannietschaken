@@ -2,7 +2,8 @@
 // scripts/check-theory.mts (legaal en geen fout volgens Stockfish). De "waarom"-teksten zijn handgeschreven
 // schaaktheorie; die kan de engine niet controleren. De "wat"-regel per zet maakt de app zelf met chess.js.
 
-import type { Side } from "./drills";
+import { OPENINGS, type Side } from "./drills";
+import { OPENING_THEORY } from "./opening-theory";
 
 /** Pijl op het bord: "plan" = wat je wilt bereiken, "dreiging" = gevaar of aanval, "idee" = mogelijke zet. */
 export type TheoryArrow = [from: string, to: string, kind?: "plan" | "dreiging" | "idee"];
@@ -19,7 +20,7 @@ export interface TheoryStep extends TheoryMarks {
 
 export interface TheoryPage {
   id: string;
-  section: "eindspel" | "tactiek";
+  section: "eindspel" | "tactiek" | "opening";
   title: string;
   core: string; // samenvatting van de techniek in 1-2 zinnen
   goal: string; // hoofddoel in één zin
@@ -28,14 +29,17 @@ export interface TheoryPage {
   start: TheoryMarks & { text: string }; // uitleg bij de beginstelling
   steps: TheoryStep[];
   remember: string[];
-  practice: { position: string } | { theme: string };
+  practice: Practice;
+  variations?: { name: string; moves: string[]; idea: string }[]; // alleen bij openingen
   lichessId?: string; // stelling komt uit deze Lichess-puzzel (CC0)
 }
+
+export type Practice = { position: string } | { theme: string } | { opening: string };
 
 /** Korte schrijfwijze voor een stap. */
 const s = (san: string, why?: string, marks: TheoryMarks = {}): TheoryStep => ({ san, why, ...marks });
 
-export const THEORY: TheoryPage[] = [
+const OTHER: TheoryPage[] = [
   {
     id: "lucena",
     section: "eindspel",
@@ -940,15 +944,33 @@ export const THEORY: TheoryPage[] = [
   },
 ];
 
+/** Openingspagina's: hoofdlijn = de eerste lijn van de oefening, varianten = de benoemde varianten van de oefening. */
+const OPENING_PAGES: TheoryPage[] = OPENING_THEORY.map((o) => {
+  const drill = OPENINGS.find((d) => d.id === o.id)!;
+  return {
+    id: o.id,
+    section: "opening",
+    title: o.title,
+    core: o.core,
+    goal: o.goal,
+    fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    side: o.side,
+    start: { text: o.start },
+    steps: o.steps.map(([san, why, marks]) => ({ san, why, ...marks })),
+    remember: o.remember,
+    practice: { opening: o.id },
+    variations: drill.variations.map((v) => ({ name: v.name, moves: v.moves, idea: o.ideas[v.name] ?? "" })),
+  };
+});
+
+export const THEORY: TheoryPage[] = [...OTHER, ...OPENING_PAGES];
+
 export function theoryPage(id: string): TheoryPage | undefined {
   return THEORY.find((t) => t.id === id);
 }
 
 /** Id van de theoriepagina bij een oefening of puzzelthema, als die er is. */
-export function theoryFor(practice: { position: string } | { theme: string }): string | undefined {
-  return THEORY.find((t) =>
-    "position" in practice
-      ? "position" in t.practice && t.practice.position === practice.position
-      : "theme" in t.practice && t.practice.theme === practice.theme,
-  )?.id;
+export function theoryFor(practice: Practice): string | undefined {
+  const key = (p: Practice) => ("position" in p ? `p:${p.position}` : "theme" in p ? `t:${p.theme}` : `o:${p.opening}`);
+  return THEORY.find((t) => key(t.practice) === key(practice))?.id;
 }
