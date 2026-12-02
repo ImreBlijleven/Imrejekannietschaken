@@ -100,9 +100,7 @@ export class UciEngine {
           this.send(`setoption name MultiPV value ${multipv}`);
           this.send("ucinewgame");
           this.send(`position fen ${fen}`);
-          this.send(
-            opts.movetime ? `go movetime ${opts.movetime}` : `go depth ${opts.depth ?? 14}`,
-          );
+          this.send(opts.movetime ? `go movetime ${opts.movetime}` : `go depth ${opts.depth ?? 14}`);
         },
         onLine: (line) => {
           if (line.startsWith("info") && line.includes(" pv ")) {

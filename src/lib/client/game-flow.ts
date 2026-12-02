@@ -10,6 +10,8 @@ import { newId, now } from "../db/repository";
 import { SCHEMA_VERSION, type GameMode, type GameRecord, type PlyRecord } from "../db/types";
 import { analyse } from "./analysis";
 import { PLAN_MAX_DROP, PLAN_MOVES, SURVIVE_MOVES } from "../training/drills";
+import { lessonFinished } from "./lesson-flow";
+import { LESSON_MIN_WIN } from "../training/lessons";
 
 // Stockfish ondersteunt UCI_Elo van 1320 t/m 3190 (UCI-optie "UCI_Elo").
 // https://official-stockfish.github.io/docs/stockfish-wiki/UCI-&-Commands.html
@@ -43,6 +45,7 @@ export function newGame(
     goal?: GameRecord["goal"];
     opening?: string;
     hints?: boolean;
+    lesson?: string; // id van een les-partij
   },
 ): GameRecord {
   const ts = now();
@@ -64,6 +67,7 @@ export function newGame(
     goal: from?.goal,
     opening: from?.opening,
     hints: from?.hints,
+    lesson: from?.lesson ? { id: from.lesson, done: [], failed: [] } : undefined,
   };
   // Openingszetten uit een oefening alvast spelen (zonder beoordeling).
   for (const san of from?.moves ?? []) {
@@ -199,6 +203,16 @@ export async function opponentMove(
 export function finishIfOver(game: GameRecord): boolean {
   const chess = chessFromPlies(game.plies, game.startFen);
   if (!chess.isGameOver()) {
+    // Les-partij: klaar na genoeg zetten buiten de theorie; geslaagd als alle missies gehaald zijn.
+    if (lessonFinished(game)) {
+      game.result = "*";
+      // Geslaagd: alle missies gehaald én de stelling is aan het eind niet duidelijk slechter.
+      const pct = winPercent(game.plies.at(-1)!.evalAfter, game.playerColor);
+      game.lesson!.endWin = Math.round(pct);
+      game.endReason = game.lesson!.failed.length === 0 && pct >= LESSON_MIN_WIN ? "doel" : "mislukt";
+      finalize(game);
+      return true;
+    }
     // Middenspel-plan: na PLAN_MOVES eigen zetten vergelijken we de winstkans met de start.
     if (game.goal === "plan" && survivedMoves(game) >= PLAN_MOVES) {
       const last = game.plies.at(-1)!;
@@ -244,7 +258,7 @@ export type Outcome = "gewonnen" | "verloren" | "remise" | "afgebroken";
 export function outcome(game: GameRecord): Outcome {
   // Oefendoelen: gehaald telt als gewonnen, mislukt als verloren.
   if (game.endReason === "doel") return "gewonnen";
-  if (game.endReason === "mislukt") return "verloren";
+  if (game.endReason === "mislukt") return game.lesson ? "remise" : "verloren";
   if (game.result === "1/2-1/2") return "remise";
   if (!game.result || game.result === "*") return "afgebroken";
   const whiteWon = game.result === "1-0";
@@ -252,6 +266,13 @@ export function outcome(game: GameRecord): Outcome {
 }
 
 export function resultText(game: GameRecord): string {
+  if (game.lesson && (game.endReason === "doel" || game.endReason === "mislukt")) {
+    const done = game.lesson.done.length;
+    const total = done + game.lesson.failed.length;
+    if (game.endReason === "doel") return "Les geslaagd";
+    if (done === total && (game.lesson.endWin ?? 100) < LESSON_MIN_WIN) return "Les afgerond · stelling te slecht";
+    return `Les afgerond · ${done} van ${total} missies`;
+  }
   if (game.endReason === "doel")
     return game.goal === "remise" ? "Remise gehouden" : game.goal === "plan" ? "Plan geslaagd" : "Doel bereikt";
   if (game.endReason === "mislukt") return "Plan mislukt";

@@ -36,15 +36,13 @@ const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 
 function material(chess: Chess, color: "w" | "b"): number {
   let sum = 0;
-  for (const row of chess.board())
-    for (const sq of row) if (sq && sq.color === color) sum += VALUE[sq.type];
+  for (const row of chess.board()) for (const sq of row) if (sq && sq.color === color) sum += VALUE[sq.type];
   return sum;
 }
 
 function nonPawnMaterial(chess: Chess): number {
   let sum = 0;
-  for (const row of chess.board())
-    for (const sq of row) if (sq && sq.type !== "p") sum += VALUE[sq.type];
+  for (const row of chess.board()) for (const sq of row) if (sq && sq.type !== "p") sum += VALUE[sq.type];
   return sum;
 }
 
@@ -238,10 +236,8 @@ export function detectPattern(
   }
 
   // 7. Anders: per fase
-  if (phase === "opening")
-    return { category: "opening", detail: "", phase };
-  if (phase === "eindspel")
-    return { category: "eindspel", detail: "", phase };
+  if (phase === "opening") return { category: "opening", detail: "", phase };
+  if (phase === "eindspel") return { category: "eindspel", detail: "", phase };
   return {
     category: "middenspel_positioneel",
     detail: "",

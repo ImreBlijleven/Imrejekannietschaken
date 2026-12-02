@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { LESSONS } from "@/lib/training/lessons";
 import { Chess } from "chess.js";
 import { Chessboard, type Arrow } from "react-chessboard";
 import { ArrowLeft, ChevronLeft, ChevronRight, LoaderCircle } from "lucide-react";
@@ -72,7 +74,13 @@ export function TheoryView({ page }: { page: TheoryPage }) {
   });
 
   const current = step === 0 ? null : steps[step - 1];
-  const variationName = drill && step > 0 ? currentVariation(drill, steps.slice(0, step).map((x) => x.san)) : null;
+  const variationName =
+    drill && step > 0
+      ? currentVariation(
+          drill,
+          steps.slice(0, step).map((x) => x.san),
+        )
+      : null;
   const marks: TheoryMarks = current ?? page.start;
   const arrows: Arrow[] = (marks.arrows ?? []).map(([from, to, kind = "plan"]) => ({
     startSquare: from,
@@ -263,6 +271,15 @@ export function TheoryView({ page }: { page: TheoryPage }) {
           </p>
         )}
 
+        {LESSONS.filter((l) => l.opening === page.id).map((l) => (
+          <Link
+            key={l.id}
+            href={`/oefenen/les/${l.id}`}
+            className="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--on-accent)] sm:min-h-11"
+          >
+            Les-partij met coach <ChevronRight className="size-4" aria-hidden />
+          </Link>
+        ))}
         {drill ? (
           <div className="grid grid-cols-2 gap-2">
             {(page.side === "w" ? (["w", "b"] as const) : (["b", "w"] as const)).map((side, i) => (

@@ -6,6 +6,7 @@ import { winPercent } from "../chess/evaluation";
 import type { Side } from "../training/drills";
 import { analyse } from "./analysis";
 import { newGame } from "./game-flow";
+import type { GameMode } from "../db/types";
 
 /** Start een partij vanuit een oefening en open die op het speelscherm. */
 export async function startGameFrom(
@@ -13,11 +14,12 @@ export async function startGameFrom(
   side: Side,
   elo: number,
   from: Parameters<typeof newGame>[3],
+  mode: GameMode = "training",
 ) {
   const repo = getRepository();
   const ongoing = await repo.getOngoingGame();
   if (ongoing) await repo.saveGame({ ...ongoing, status: "afgelopen", result: "*", endReason: "afgebroken" });
-  const game = newGame(side, elo, "training", from);
+  const game = newGame(side, elo, mode, from);
   const last = game.plies.at(-1);
   if (last) {
     // Evaluatie van de eindstelling van de theorie, voor de winstkansbalk.

@@ -66,12 +66,17 @@ export function CoachChat({ placeholder, buildFacts, suggestions = [] }: Props) 
         <div className="space-y-3" aria-live="polite">
           {messages.map((m, i) =>
             m.role === "user" ? (
-              <p key={i} className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-[var(--accent)] px-3.5 py-2 text-[15px] text-[var(--on-accent)]">
+              <p
+                key={i}
+                className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-[var(--accent)] px-3.5 py-2 text-[15px] text-[var(--on-accent)]"
+              >
                 {m.content}
               </p>
             ) : (
               <div key={i} title={m.meta}>
-                <p className={`whitespace-pre-wrap text-[15px] leading-relaxed ${m.error ? "text-[var(--danger)]" : ""}`}>
+                <p
+                  className={`whitespace-pre-wrap text-[15px] leading-relaxed ${m.error ? "text-[var(--danger)]" : ""}`}
+                >
                   {m.content}
                 </p>
                 {m.warnings && m.warnings.length > 0 && (
@@ -123,7 +128,11 @@ export function CoachChat({ placeholder, buildFacts, suggestions = [] }: Props) 
           aria-label="Verstuur vraag"
           className="inline-flex size-12 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--on-accent)] disabled:opacity-45 sm:size-11"
         >
-          {busy ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : <SendHorizontal className="size-5" aria-hidden />}
+          {busy ? (
+            <LoaderCircle className="size-5 animate-spin" aria-hidden />
+          ) : (
+            <SendHorizontal className="size-5" aria-hidden />
+          )}
         </button>
       </form>
     </section>

@@ -38,6 +38,14 @@ je vaak maakt.
   Puzzels die je in één keer goed oplost komen niet terug; alleen puzzels die je fout had worden herhaald.
 - **Tactiek en Verdedigen**: 1.506 puzzels uit de Lichess-puzzeldatabase (CC0) in 13 thema's (vork, penning, spies,
   mat in 2, verdedigen, …), gekozen rond je puzzelrating. "Voor jou" kiest thema's die bij je foutpatronen passen.
+- **Theorie**: per eindspel, tactiekthema en opening een pagina met kern, doel, een bord om zet voor zet door te
+  bladeren (met uitleg per zet) en "Onthoud"-punten. Bij openingen ook alle varianten met hun idee.
+- **Les-partij** (nu: Damegambiet): je speelt de opening tegen Stockfish op je eigen Elo; zolang de theorie loopt
+  speelt de tegenstander theorie en legt de coach elke zet uit (vaste teksten, geen taalmodel). Verlaat je de
+  theorie, dan zegt de coach wat gebruikelijk is; met *Begeleid* pauzeert de partij dan als je zet niet goed is.
+  Daarna noemt de coach het plan en speel je nog 12 zetten met missies (ontwikkelen, rokeren, toren op de c-lijn),
+  die met vaste regels op het bord worden gecontroleerd. Geslaagd als alle missies gehaald zijn en je niet duidelijk
+  slechter staat (winstkans ≥ 40%).
 - **Backup**: export/import als JSON-bestand.
 
 ## Hoe de coach eerlijk blijft
@@ -109,7 +117,7 @@ vormen ze een boom. `variations` geeft namen aan beginreeksen; de langste passen
 
 ```bash
 npm run check-drills   # elke zet legaal en geen fout volgens Stockfish; situaties winnend
-npm run check-theory   # theoriepagina's: zetten legaal, pijlen geldig, geen fout volgens Stockfish
+npm run check-theory   # theorie en lessen: zetten legaal, pijlen geldig, geen fout volgens Stockfish, uitleg bij elke theoriezet
 ```
 
 ## Puzzels bijwerken

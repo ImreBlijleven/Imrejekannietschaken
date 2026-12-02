@@ -36,6 +36,7 @@ export interface PlyRecord {
   accuracy?: number;
   category?: Category; // alleen bij onnauwkeurig/fout/blunder
   detail?: string;
+  note?: string; // coachcommentaar bij deze zet (les-partij)
 }
 
 export interface GameRecord extends SyncFields {
@@ -56,6 +57,17 @@ export interface GameRecord extends SyncFields {
   source?: string; // bv. "oefenen:italiaans:w"
   opening?: string; // naam van de variant als de partij uit een oefening komt
   accuracy?: number;
+  lesson?: LessonState; // les-partij met coach
+}
+
+/** Voortgang van een les-partij. */
+export interface LessonState {
+  id: string;
+  done: string[]; // gehaalde missies
+  failed: string[]; // missies waarvan de termijn voorbij is
+  bookEnd?: number; // index van de eerste zet buiten de theorie
+  ready?: string[]; // missies die nu met een goede zet te halen zijn (alleen met hulp)
+  endWin?: number; // winstkans (%) aan het eind van de les
 }
 
 export interface MistakeRecord extends SyncFields {

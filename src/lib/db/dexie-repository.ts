@@ -180,8 +180,7 @@ export class DexieRepository implements Repository {
 
   async importAll(file: ExportFile) {
     if (file.app !== "schaakcoach") throw new Error("Dit is geen schaakcoach-backup.");
-    if (file.schemaVersion > SCHEMA_VERSION)
-      throw new Error("Deze backup komt uit een nieuwere versie van de app.");
+    if (file.schemaVersion > SCHEMA_VERSION) throw new Error("Deze backup komt uit een nieuwere versie van de app.");
     let games = 0;
     let mistakes = 0;
     let drills = 0;

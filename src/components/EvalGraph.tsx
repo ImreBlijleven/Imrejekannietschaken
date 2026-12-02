@@ -67,7 +67,9 @@ export function EvalGraph({
           />
         ))}
         <span className="pointer-events-none absolute left-2 top-1 text-[11px] text-[var(--muted)]">jij</span>
-        <span className="pointer-events-none absolute bottom-1 left-2 text-[11px] text-[var(--muted)]">tegenstander</span>
+        <span className="pointer-events-none absolute bottom-1 left-2 text-[11px] text-[var(--muted)]">
+          tegenstander
+        </span>
       </div>
     </figure>
   );

@@ -1,14 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Chessboard, type Arrow } from "react-chessboard";
-import { ChevronLeft, ChevronRight, Flag, Lightbulb, LoaderCircle, Minus, Plus, Undo2 } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Circle, Flag, Lightbulb, LoaderCircle, Undo2, X } from "lucide-react";
 import { getRepository } from "@/lib/db/dexie-repository";
 import type { GameMode, GameRecord, PlyRecord } from "@/lib/db/types";
 import {
-  ELO_MAX,
-  ELO_MIN,
-  STOCKFISH_ELO_MIN,
   applyMove,
   biggestMistakes,
   chessFromPlies,
@@ -27,7 +24,17 @@ import { CATEGORY_TEXT } from "@/lib/chess/patterns";
 import { uciLineToSan, uciToMove } from "@/lib/chess/uci";
 import { buildHints, type Hints } from "@/lib/training/hints";
 import { PLAN_MOVES, SURVIVE_MOVES } from "@/lib/training/drills";
+import { LESSON_MOVES } from "@/lib/training/lessons";
+import {
+  lessonAfterOpponentPly,
+  lessonAfterPlayerPly,
+  lessonBookReply,
+  lessonOf,
+  lessonReadyMissions,
+  lessonReplay,
+} from "@/lib/client/lesson-flow";
 import { CoachChat } from "./CoachChat";
+import { EloPicker, useStoredElo } from "./EloPicker";
 import { EvalBar, evalAt } from "./EvalBar";
 import { HintButton, HintText, hintBoard } from "./Hint";
 import { DrawButton, useArrowDrawing } from "./ArrowDrawing";
@@ -36,7 +43,6 @@ import { MoveFeedback } from "./MoveFeedback";
 import { LABEL_STYLE, MoveList, moveNumber } from "./MoveList";
 import { BOARD_STYLE, Button, IconButton, KEYS, Segmented, Switch, useKeyShortcuts } from "./ui";
 
-const ELO_KEY = "schaakcoach.elo";
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
 const plyName = (p: PlyRecord) => `${moveNumber(p)}${p.color === "w" ? "." : "..."} ${p.san}`;
@@ -53,29 +59,7 @@ function Setup({
   onResume: () => void;
 }) {
   const [color, setColor] = useState<"w" | "b" | "random">("w");
-  // Laatst gekozen Elo uit localStorage (op de server: standaardwaarde, geen hydration-verschil).
-  const storedElo = useSyncExternalStore(
-    () => () => {},
-    () => {
-      try {
-        const v = Number(localStorage.getItem(ELO_KEY));
-        return v >= ELO_MIN && v <= ELO_MAX ? v : 1200;
-      } catch {
-        return 1200;
-      }
-    },
-    () => 1200,
-  );
-  const [chosenElo, setEloState] = useState<number | null>(null);
-  const elo = chosenElo ?? storedElo;
-  const setElo = (v: number) => {
-    setEloState(v);
-    try {
-      localStorage.setItem(ELO_KEY, String(v));
-    } catch {
-      /* negeren */
-    }
-  };
+  const [elo, setElo] = useStoredElo();
   const [mode, setMode] = useState<GameMode>("training");
   const [allowHints, setAllowHints] = useState(false);
 
@@ -109,42 +93,7 @@ function Setup({
         ]}
       />
 
-      <div className="space-y-2">
-        <p className="flex items-baseline justify-between">
-          <span className="text-sm text-[var(--muted)]">Tegenstander</span>
-          <span className="num text-lg font-semibold">
-            {elo}
-            {elo < STOCKFISH_ELO_MIN && <span className="text-sm font-normal text-[var(--muted)]"> ≈</span>}
-          </span>
-        </p>
-        <div className="flex items-center gap-2">
-          <IconButton
-            label="50 Elo lager"
-            onClick={() => setElo(Math.max(ELO_MIN, elo - 50))}
-            disabled={elo <= ELO_MIN}
-          >
-            <Minus className="size-5" aria-hidden />
-          </IconButton>
-          <input
-            type="range"
-            min={ELO_MIN}
-            max={ELO_MAX}
-            step={50}
-            value={elo}
-            onChange={(e) => setElo(Number(e.target.value))}
-            aria-label="Elo van de computer"
-            aria-valuetext={`Elo ${elo}`}
-            className="h-12 w-full sm:h-11"
-          />
-          <IconButton
-            label="50 Elo hoger"
-            onClick={() => setElo(Math.min(ELO_MAX, elo + 50))}
-            disabled={elo >= ELO_MAX}
-          >
-            <Plus className="size-5" aria-hidden />
-          </IconButton>
-        </div>
-      </div>
+      <EloPicker elo={elo} onChange={setElo} />
 
       <Segmented
         label="Modus"
@@ -257,6 +206,55 @@ function Summary({
   );
 }
 
+/* ───────────────────────── Les-partij: coach en missies ───────────────────────── */
+
+function LessonPanel({ game, focus }: { game: GameRecord; focus: PlyRecord | null }) {
+  const lesson = lessonOf(game)!;
+  const state = game.lesson!;
+  // Commentaar: bij een geselecteerde zet die zet; anders je laatste zet en het antwoord daarop.
+  const lastOwn = [...game.plies].reverse().find((p) => p.color === game.playerColor);
+  const shown = focus ? [focus] : game.plies.filter((p) => p.note && (lastOwn ? p.ply >= lastOwn.ply : true)).slice(-2);
+  const notes = shown.filter((p) => p.note);
+  return (
+    <section aria-label="Coach" className="space-y-3 px-1">
+      {notes.length > 0 && (
+        <div className="space-y-2" aria-live="polite">
+          {notes.map((p) => (
+            <div key={p.ply} className="space-y-1">
+              {p.note!.split("\n").map((line, i) => (
+                <p key={i} className="text-pretty text-[15px] leading-relaxed">
+                  {i === 0 && <span className="san mr-1.5 font-semibold">{plyName(p)}</span>}
+                  {line}
+                </p>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+      <ul className="space-y-1.5" aria-label="Missies">
+        {lesson.missions.map((m) => {
+          const done = state.done.includes(m.id);
+          const failed = state.failed.includes(m.id);
+          const ready = !done && !failed && state.ready?.includes(m.id) && game.status === "bezig";
+          return (
+            <li key={m.id} className="flex items-start gap-2 text-sm" title={m.why}>
+              {done ? (
+                <Check className="mt-0.5 size-4 shrink-0 text-good" aria-label="Gehaald" />
+              ) : failed ? (
+                <X className="mt-0.5 size-4 shrink-0 text-[var(--muted)]" aria-label="Niet gehaald" />
+              ) : (
+                <Circle className="mt-0.5 size-4 shrink-0 text-[var(--muted)]" aria-label="Open" />
+              )}
+              <span className={`min-w-0 flex-1 ${failed ? "text-[var(--muted)] line-through" : ""}`}>{m.text}</span>
+              {ready && <span className="shrink-0 font-medium text-[var(--accent)]">kan nu</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 /* ───────────────────────── Speelscherm ───────────────────────── */
 
 export function PlayView() {
@@ -298,12 +296,17 @@ export function PlayView() {
     const chess = chessFromPlies(g.plies, g.startFen);
     if (chess.turn() === g.playerColor) return;
     setBusy("computer");
-    const mv = await opponentMove(chess.fen(), g.elo ?? 1320 + g.level * 90);
+    // Les-partij: zolang de theorie loopt speelt de tegenstander een theoriezet.
+    const book = lessonBookReply(g);
+    if (book) await new Promise((r) => setTimeout(r, 400));
+    const mv = book ?? (await opponentMove(chess.fen(), g.elo ?? 1320 + g.level * 90));
     if (gameRef.current !== g) return; // partij is intussen gewisseld
     const ply = mv ? applyMove(g, mv) : null;
     if (ply) {
+      lessonAfterOpponentPly(g, ply);
       const res = await analyse(ply.fenAfter, 3); // ook de 'voor'-analyse van de volgende spelerszet
       ply.evalAfter = res.lines[0]?.score ?? { cp: 0 };
+      if (g.mode === "training") lessonReadyMissions(g, ply.fenAfter, res);
     }
     finishIfOver(g);
     setBusy("");
@@ -318,6 +321,7 @@ export function PlayView() {
       const updated = await evaluatePlayerPly(g, ply);
       if (gameRef.current !== g) return;
       g.plies[ply.ply] = updated;
+      const { deviated } = lessonAfterPlayerPly(g, updated);
       const serious = updated.label === "fout" || updated.label === "blunder";
       if (g.mode === "training" && serious) {
         try {
@@ -336,7 +340,7 @@ export function PlayView() {
       setBusy("");
       await commit();
       if (over) return;
-      if (g.mode === "training" && serious) {
+      if (g.mode === "training" && (serious || deviated)) {
         setWaitForContinue(true); // pauze: terugnemen, doorgaan of eerst de coach vragen
         return;
       }
@@ -441,6 +445,7 @@ export function PlayView() {
       if (p.color === g.playerColor) break;
     }
     g.pgn = chessFromPlies(g.plies, g.startFen).pgn();
+    lessonReplay(g);
     g.status = "bezig";
     g.result = "*";
     setWaitForContinue(false);
@@ -567,16 +572,24 @@ export function PlayView() {
   }
 
   // Doel van een oefensituatie, kort achter de status.
-  const goalText =
-    game.goal === "plan"
+  const lesson = lessonOf(game);
+  const lessonOwn =
+    game.lesson?.bookEnd !== undefined
+      ? game.plies.filter((p) => p.ply >= game.lesson!.bookEnd! && p.color === game.playerColor).length
+      : 0;
+  const goalText = lesson
+    ? game.lesson!.bookEnd === undefined
+      ? " · theorie"
+      : ` · nog ${Math.max(0, LESSON_MOVES - lessonOwn)} zetten`
+    : game.goal === "plan"
       ? ` · nog ${Math.max(0, PLAN_MOVES - survivedMoves(game))} zetten`
       : game.goal === "remise"
-      ? ` · houd nog ${Math.max(0, SURVIVE_MOVES - survivedMoves(game))} zetten vol`
-      : game.goal === "mat"
-        ? " · zet mat"
-        : game.goal === "promoveren"
-          ? " · promoveer"
-          : "";
+        ? ` · houd nog ${Math.max(0, SURVIVE_MOVES - survivedMoves(game))} zetten vol`
+        : game.goal === "mat"
+          ? " · zet mat"
+          : game.goal === "promoveren"
+            ? " · promoveer"
+            : "";
 
   // Status onder het bord: kort, altijd duidelijk wie aan zet is.
   const status = finished
@@ -724,6 +737,8 @@ export function PlayView() {
         </div>
 
         {hintActive && <HintText hints={hint.hints} level={hintLevel} />}
+
+        {lesson && <LessonPanel game={game} focus={focusPly} />}
 
         {/* Telefoon: beoordeling direct onder het bord, met de pauzeknoppen erin. */}
         {showLabels && feedbackPly?.label && <div className="lg:hidden">{feedback}</div>}

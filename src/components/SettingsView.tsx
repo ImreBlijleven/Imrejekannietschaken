@@ -79,7 +79,11 @@ export function SettingsView() {
             <span className="num font-semibold">{settings.engineDepth}</span>
           </div>
           <div className="flex items-center gap-2">
-            <IconButton label="Minder diep" onClick={() => setDepth(settings.engineDepth - 1)} disabled={settings.engineDepth <= DEPTH_MIN}>
+            <IconButton
+              label="Minder diep"
+              onClick={() => setDepth(settings.engineDepth - 1)}
+              disabled={settings.engineDepth <= DEPTH_MIN}
+            >
               <Minus className="size-5" aria-hidden />
             </IconButton>
             <input
@@ -91,7 +95,11 @@ export function SettingsView() {
               onChange={(e) => setDepth(Number(e.target.value))}
               className="h-12 w-full sm:h-11"
             />
-            <IconButton label="Dieper" onClick={() => setDepth(settings.engineDepth + 1)} disabled={settings.engineDepth >= DEPTH_MAX}>
+            <IconButton
+              label="Dieper"
+              onClick={() => setDepth(settings.engineDepth + 1)}
+              disabled={settings.engineDepth >= DEPTH_MAX}
+            >
               <Plus className="size-5" aria-hidden />
             </IconButton>
           </div>

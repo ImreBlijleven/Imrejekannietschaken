@@ -6,6 +6,7 @@ import { Chess } from "chess.js";
 import { createNodeEngine } from "./node-engine.mts";
 import { THEORY, type TheoryMarks } from "../src/lib/training/theory";
 import { OPENINGS, POSITIONS } from "../src/lib/training/drills";
+import { LESSONS, bookNote, lessonLines } from "../src/lib/training/lessons";
 import { classify, winPercent } from "../src/lib/chess/evaluation";
 
 await new Promise((r) => setTimeout(r, 500));
@@ -71,6 +72,22 @@ for (const t of THEORY.filter((x) => !only.length || only.includes(x.id))) {
       console.log(`· ${t.id}: ${step.san} is ${label} (verlies ${drop.toFixed(2)})`);
   }
   console.log(`✓ ${t.id} (${t.steps.length} zetten)`);
+}
+// Les-partijen: elke theoriezet heeft uitleg, elke notitie hoort bij een theorielijn, missies zijn geldig.
+for (const lesson of LESSONS.filter((l) => !only.length || only.includes(l.id))) {
+  const lines = lessonLines(lesson);
+  if (!lines.length) fail(`les ${lesson.id}: opening "${lesson.opening}" bestaat niet`);
+  for (const line of lines)
+    for (let i = 1; i <= line.length; i++)
+      if (!bookNote(lesson, line.slice(0, i))) fail(`les ${lesson.id}: geen uitleg bij ${line.slice(0, i).join(" ")}`);
+  for (const key of Object.keys(lesson.notes))
+    if (!lines.some((line) => line.join(" ").startsWith(key) && line.slice(0, key.split(" ").length).join(" ") === key))
+      fail(`les ${lesson.id}: notitie "${key}" hoort bij geen theorielijn`);
+  for (const m of lesson.missions) {
+    if (m.check.kind === "toren-op-lijn" && !/^[a-h]$/.test(m.check.file)) fail(`les ${lesson.id}: ongeldige lijn`);
+    if (m.check.kind === "pion-op" && !SQ.test(m.check.square)) fail(`les ${lesson.id}: ongeldig veld`);
+  }
+  console.log(`✓ les ${lesson.id} (${lines.length} lijnen, ${lesson.missions.length} missies)`);
 }
 terminate();
 console.log(problems ? `\n${problems} probleem/problemen` : "\nAlles in orde");

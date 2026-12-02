@@ -55,10 +55,7 @@ export function providerConfigs(): ProviderConfig[] {
 
 export type LlmMessage = { role: "system" | "user" | "assistant"; content: string };
 
-export async function complete(
-  p: ProviderConfig,
-  messages: LlmMessage[],
-): Promise<string> {
+export async function complete(p: ProviderConfig, messages: LlmMessage[]): Promise<string> {
   const client = new OpenAI({ baseURL: p.baseURL, apiKey: p.apiKey, maxRetries: 0, timeout: 60_000 });
   const res = await client.chat.completions.create({
     model: p.model,

@@ -27,6 +27,7 @@ import { classify } from "@/lib/chess/evaluation";
 import { ELO_MAX, ELO_MIN, newGame } from "@/lib/client/game-flow";
 import { startGameFrom } from "@/lib/client/start-game";
 import { theoryFor } from "@/lib/training/theory";
+import { LESSONS } from "@/lib/training/lessons";
 import { CoachChat } from "./CoachChat";
 import { PuzzleSession } from "./PuzzleSession";
 import { markTrainedToday, trainingStreak } from "@/lib/training/streak";
@@ -529,6 +530,25 @@ export function TrainingView() {
           <TheoryLink id="defensiveMove" name="Verdedigen" />
         </li>
       </ul>
+
+      <section className="space-y-2" aria-label="Les-partijen">
+        <h2 className="text-sm text-[var(--muted)]">Les-partijen</h2>
+        <ul className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
+          {LESSONS.map((l) => (
+            <li key={l.id}>
+              <Link href={`/oefenen/les/${l.id}`} className={row}>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">{l.title}</span>
+                  <span className="block truncate text-sm text-[var(--muted)]">
+                    Met {l.side === "w" ? "wit" : "zwart"} · speel een partij, de coach kijkt mee
+                  </span>
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-[var(--muted)]" aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section className="space-y-2" aria-label="Tactiek">
         <h2 className="flex items-baseline justify-between text-sm text-[var(--muted)]">

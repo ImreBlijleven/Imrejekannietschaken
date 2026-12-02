@@ -3,7 +3,14 @@
 
 import { Chess, type Square } from "chess.js";
 
-export const PIECE_NAME: Record<string, string> = { p: "pion", n: "paard", b: "loper", r: "toren", q: "dame", k: "koning" };
+export const PIECE_NAME: Record<string, string> = {
+  p: "pion",
+  n: "paard",
+  b: "loper",
+  r: "toren",
+  q: "dame",
+  k: "koning",
+};
 export const PIECE_VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 
 /** Stukken van `color` die aangevallen worden en niet (genoeg) gedekt zijn. */
@@ -52,7 +59,8 @@ export function describeMove(fen: string, san: string): string {
       if (!sq || sq.color !== opp || sq.type === "k") continue;
       if (!chess.attackers(sq.square as Square, m.color).includes(m.to as Square)) continue;
       const defended = chess.attackers(sq.square as Square, opp).length > 0;
-      if (PIECE_VALUE[sq.type] > PIECE_VALUE[m.piece] || !defended) targets.push(`${PIECE_NAME[sq.type]} op ${sq.square}`);
+      if (PIECE_VALUE[sq.type] > PIECE_VALUE[m.piece] || !defended)
+        targets.push(`${PIECE_NAME[sq.type]} op ${sq.square}`);
     }
   }
   if (targets.length) parts.push(`valt ${targets.join(" en ")} aan`);

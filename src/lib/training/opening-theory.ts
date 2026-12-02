@@ -30,7 +30,11 @@ export const OPENING_THEORY: OpeningTheory[] = [
       ["e5", "Zwart doet hetzelfde en claimt ook een deel van het centrum."],
       ["Nf3", "Ontwikkelt een stuk en valt meteen de pion op e5 aan.", { arrows: [["f3", "e5", "dreiging"]] }],
       ["Nc6", "Zwart dekt de pion op e5 met een stuk."],
-      ["Bc4", "De loper richt zich op f7, het zwakste veld bij zwart: alleen de koning dekt het.", { arrows: [["c4", "f7", "plan"]] }],
+      [
+        "Bc4",
+        "De loper richt zich op f7, het zwakste veld bij zwart: alleen de koning dekt het.",
+        { arrows: [["c4", "f7", "plan"]] },
+      ],
       ["Bc5", "Zwart zet zijn loper symmetrisch neer, gericht op f2."],
       ["c3", "Bereidt d4 voor, zodat wit later het centrum kan uitbreiden.", { arrows: [["d2", "d4", "idee"]] }],
       ["Nf6", "Ontwikkelt en valt e4 aan."],
@@ -64,7 +68,11 @@ export const OPENING_THEORY: OpeningTheory[] = [
       ["e5", "Zwart claimt ook het centrum."],
       ["Nf3", "Valt e5 aan.", { arrows: [["f3", "e5", "dreiging"]] }],
       ["Nc6", "Dekt e5."],
-      ["Bb5", "De loper valt het paard aan dat e5 dekt. Het is nog geen echte dreiging, maar wel blijvende druk.", { arrows: [["b5", "c6", "dreiging"]] }],
+      [
+        "Bb5",
+        "De loper valt het paard aan dat e5 dekt. Het is nog geen echte dreiging, maar wel blijvende druk.",
+        { arrows: [["b5", "c6", "dreiging"]] },
+      ],
       ["a6", "Zwart vraagt de loper meteen wat hij wil."],
       ["Ba4", "De loper blijft op de diagonaal naar e8 en houdt de druk op het paard vast."],
       ["Nf6", "Ontwikkelt en valt e4 aan."],
@@ -132,7 +140,11 @@ export const OPENING_THEORY: OpeningTheory[] = [
     start: "Wit begint met de koningspion. Zwart kiest voor een asymmetrisch antwoord.",
     steps: [
       ["e4", "Wit bezet het centrum."],
-      ["c5", "Zwart bestrijdt d4 vanaf de zijkant. Na een ruil op d4 krijgt zwart de halfopen c-lijn.", { arrows: [["c5", "d4", "plan"]] }],
+      [
+        "c5",
+        "Zwart bestrijdt d4 vanaf de zijkant. Na een ruil op d4 krijgt zwart de halfopen c-lijn.",
+        { arrows: [["c5", "d4", "plan"]] },
+      ],
       ["Nf3", "Ontwikkelt en bereidt d4 voor."],
       ["d6", "Houdt e5 onder controle en opent de loper op c8."],
       ["d4", "Wit opent het centrum."],
@@ -170,7 +182,11 @@ export const OPENING_THEORY: OpeningTheory[] = [
     start: "Wit begint met de koningspion. Zwart wil d5 spelen met steun van c6.",
     steps: [
       ["e4", "Wit bezet het centrum."],
-      ["c6", "Bereidt d5 voor, zodat zwart na een ruil met een pion kan terugslaan.", { arrows: [["d7", "d5", "idee"]] }],
+      [
+        "c6",
+        "Bereidt d5 voor, zodat zwart na een ruil met een pion kan terugslaan.",
+        { arrows: [["d7", "d5", "idee"]] },
+      ],
       ["d4", "Wit neemt het hele centrum."],
       ["d5", "Zwart valt e4 aan.", { arrows: [["d5", "e4", "dreiging"]] }],
       ["Nc3", "Dekt e4."],
@@ -208,7 +224,11 @@ export const OPENING_THEORY: OpeningTheory[] = [
     start: "Wit begint met de koningspion. Zwart bereidt d5 voor met e6.",
     steps: [
       ["e4", "Wit bezet het centrum."],
-      ["e6", "Bereidt d5 voor. Nadeel: de loper op c8 zit voorlopig achter de pionnen.", { arrows: [["e7", "e6", "plan"]] }],
+      [
+        "e6",
+        "Bereidt d5 voor. Nadeel: de loper op c8 zit voorlopig achter de pionnen.",
+        { arrows: [["e7", "e6", "plan"]] },
+      ],
       ["d4", "Wit neemt het hele centrum."],
       ["d5", "Zwart valt e4 aan."],
       ["Nc3", "Dekt e4."],
@@ -245,7 +265,11 @@ export const OPENING_THEORY: OpeningTheory[] = [
     steps: [
       ["d4", "Wit bezet het centrum; de pion is gedekt door de dame."],
       ["d5", "Zwart houdt wit tegen in het centrum."],
-      ["c4", "Het gambiet: wit valt d5 aan. Slaat zwart, dan neemt wit het centrum met e4.", { arrows: [["c4", "d5", "dreiging"]] }],
+      [
+        "c4",
+        "Het gambiet: wit valt d5 aan. Slaat zwart, dan neemt wit het centrum met e4.",
+        { arrows: [["c4", "d5", "dreiging"]] },
+      ],
       ["e6", "Zwart weigert en dekt d5 met een pion."],
       ["Nc3", "Valt d5 een tweede keer aan."],
       ["Nf6", "Dekt d5 nog eens."],
@@ -295,7 +319,11 @@ export const OPENING_THEORY: OpeningTheory[] = [
       ["O-O", "Wit rokeert."],
       ["Nc6", "Valt d4 een tweede keer aan."],
       ["d5", "Wit sluit het centrum met tempo op het paard."],
-      ["Ne7", "Het paard gaat naar de koningsvleugel. Zwart speelt straks f5 voor een aanval.", { arrows: [["f7", "f5", "idee"]] }],
+      [
+        "Ne7",
+        "Het paard gaat naar de koningsvleugel. Zwart speelt straks f5 voor een aanval.",
+        { arrows: [["f7", "f5", "idee"]] },
+      ],
     ],
     remember: [
       "Zwart laat wit eerst het centrum nemen.",
@@ -306,7 +334,8 @@ export const OPENING_THEORY: OpeningTheory[] = [
       "Indische opening": "Zwart speelt 1...Nf6 en g6 zonder meteen d5.",
       Koningsindisch: "Zwart fianchetteert de loper en laat wit het centrum nemen.",
       "Koningsindisch, klassieke variant": "Wit ontwikkelt rustig met Nf3 en Be2.",
-      "Koningsindisch, Mar del Plata (7...Nc6)": "Na d5 gaat het paard naar e7 en speelt zwart f5 voor een koningsaanval.",
+      "Koningsindisch, Mar del Plata (7...Nc6)":
+        "Na d5 gaat het paard naar e7 en speelt zwart f5 voor een koningsaanval.",
       "Koningsindisch, Petrosjan-variant (7.d5)": "Wit sluit meteen het centrum en speelt Bg5.",
       "Koningsindisch, Sämisch-variant (5.f3)": "Wit dekt e4 met f3, speelt Be3 en Qd2 en rokeert soms lang.",
     },
@@ -354,7 +383,11 @@ export const OPENING_THEORY: OpeningTheory[] = [
     steps: [
       ["d4", "Wit bezet het centrum."],
       ["d5", "Zwart houdt wit tegen."],
-      ["Bf4", "De loper komt naar buiten vóór e3 gespeeld wordt, zodat hij niet achter de pionnen zit.", { arrows: [["f4", "b8", "plan"]] }],
+      [
+        "Bf4",
+        "De loper komt naar buiten vóór e3 gespeeld wordt, zodat hij niet achter de pionnen zit.",
+        { arrows: [["f4", "b8", "plan"]] },
+      ],
       ["Nf6", "Zwart ontwikkelt."],
       ["e3", "Opent de loper op f1 en dekt d4."],
       ["e6", "Zwart opent de loper op f8."],
