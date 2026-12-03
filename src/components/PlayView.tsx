@@ -211,8 +211,8 @@ function Summary({
 /* ───────────────────────── Les-partij: coach boven het bord, plan eronder ───────────────────────── */
 
 /**
- * Coach boven het bord: één boodschap tegelijk, kort (max. drie regels) en uit te klappen. Zo lees je het plan
- * zonder van het bord weg te scrollen.
+ * Coach boven het bord, in een vak met vaste hoogte (scrollbaar bij lange tekst), zodat het bord nooit verspringt
+ * en je het plan leest zonder van het bord weg te scrollen.
  * Volgorde: de huidige planstap (aanval) → het idee van je volgende theoriezet → het laatste commentaar.
  */
 function CoachStrip({
@@ -226,7 +226,6 @@ function CoachStrip({
   live: boolean; // jij aan zet in de lopende partij
   onSkip: () => void;
 }) {
-  const [open, setOpen] = useState(false);
   const lesson = lessonOf(game)!;
   const state = game.lesson!;
   const help = game.mode === "training";
@@ -327,25 +326,19 @@ function CoachStrip({
         </p>
       ));
   }
-  if (!body && !variation) return null;
+  // Vaste hoogte: het bord eronder verspringt nooit. Langere tekst scroll je binnen dit vak; bij elke nieuwe
+  // stelling begint het vak weer bovenaan (key).
   return (
-    <section aria-label="Uitleg van de coach" className="space-y-1 px-1 text-[15px] leading-snug" aria-live="polite">
+    <section
+      key={`${game.plies.length}:${focus?.ply ?? "live"}`}
+      aria-label="Uitleg van de coach"
+      aria-live="polite"
+      tabIndex={0}
+      className="h-28 space-y-1 overflow-y-auto overscroll-contain rounded-lg bg-[var(--panel)] px-3 py-2 text-[15px] leading-snug"
+    >
       {variation && <p className="truncate text-sm font-medium text-[var(--accent)]">{variation}</p>}
-      {body && (
-        <div className={open ? "space-y-1.5" : "line-clamp-3 space-y-1"}>
-          {body}
-          {open && more}
-        </div>
-      )}
-      {more && (
-        <button
-          onClick={() => setOpen(!open)}
-          aria-expanded={open}
-          className="min-h-9 text-sm font-medium text-[var(--accent)] underline-offset-2 hover:underline"
-        >
-          {open ? "Minder" : "Meer"}
-        </button>
-      )}
+      {body}
+      {more}
     </section>
   );
 }
