@@ -23,8 +23,8 @@ import { analyse, buildFacts } from "@/lib/client/analysis";
 import { CATEGORY_TEXT } from "@/lib/chess/patterns";
 import { uciLineToSan, uciToMove } from "@/lib/chess/uci";
 import { buildHints, type Hints } from "@/lib/training/hints";
-import { PLAN_MOVES, SURVIVE_MOVES } from "@/lib/training/drills";
 import { LESSON_MOVES, bookNote, lessonBookMoves } from "@/lib/training/lessons";
+import { OPENINGS, PLAN_MOVES, SURVIVE_MOVES, currentVariation } from "@/lib/training/drills";
 import {
   lessonAfterOpponentPly,
   lessonAfterPlayerPly,
@@ -208,9 +208,14 @@ function Summary({
   );
 }
 
-/* ───────────────────────── Les-partij: coach en missies ───────────────────────── */
+/* ───────────────────────── Les-partij: coach boven het bord, plan eronder ───────────────────────── */
 
-function LessonPanel({
+/**
+ * Coach boven het bord: één boodschap tegelijk, kort (max. drie regels) en uit te klappen. Zo lees je het plan
+ * zonder van het bord weg te scrollen.
+ * Volgorde: de huidige planstap (aanval) → het idee van je volgende theoriezet → het laatste commentaar.
+ */
+function CoachStrip({
   game,
   focus,
   live,
@@ -221,118 +226,153 @@ function LessonPanel({
   live: boolean; // jij aan zet in de lopende partij
   onSkip: () => void;
 }) {
+  const [open, setOpen] = useState(false);
   const lesson = lessonOf(game)!;
   const state = game.lesson!;
   const help = game.mode === "training";
   const step = lesson.steps && state.step !== undefined ? lesson.steps[state.step] : undefined;
   const status = state.stepStatus?.at === game.plies.length ? state.stepStatus : undefined;
-  // Vooraf, in de theorie: wat is het idee van je volgende theoriezet?
   const played = game.plies.map((p) => p.san);
   const nextBook = live && help && state.bookEnd === undefined ? lessonBookMoves(lesson, played) : [];
   const nextIdea = nextBook.length ? bookNote(lesson, [...played, nextBook[0]]) : undefined;
+  const drill = lesson.kind === "opening" ? OPENINGS.find((o) => o.id === lesson.opening) : undefined;
+  const upto = focus ? focus.ply + 1 : played.length;
+  const variation = drill ? currentVariation(drill, played.slice(0, upto)) : null;
   // Commentaar: bij een geselecteerde zet die zet; anders je laatste zet en het antwoord daarop.
   const lastOwn = [...game.plies].reverse().find((p) => p.color === game.playerColor);
-  const shown = focus ? [focus] : game.plies.filter((p) => p.note && (lastOwn ? p.ply >= lastOwn.ply : true)).slice(-2);
-  const notes = shown.filter((p) => p.note);
-  return (
-    <section aria-label="Coach" className="space-y-3 px-1">
-      {notes.length > 0 && (
-        <div className="space-y-2" aria-live="polite">
-          {notes.map((p) => (
-            <div key={p.ply} className="space-y-1">
-              {p.note!.split("\n").map((line, i) => (
-                <p key={i} className="text-pretty text-[15px] leading-relaxed">
-                  {i === 0 && <span className="san mr-1.5 font-semibold">{plyName(p)}</span>}
-                  {line}
-                </p>
-              ))}
-            </div>
-          ))}
-        </div>
-      )}
-      {nextIdea && (
-        <p className="text-pretty text-[15px] leading-relaxed">
-          <span className="font-semibold">Jouw zet: </span>
-          {nextIdea}
+  const notes = (
+    focus ? [focus] : game.plies.filter((p) => p.note && (lastOwn ? p.ply >= lastOwn.ply : true)).slice(-2)
+  ).filter((p) => p.note);
+
+  let body: React.ReactNode = null;
+  let more: React.ReactNode = null;
+  if (live && !focus && step) {
+    const statusText =
+      help && status ? (
+        status.state === "kan" ? (
+          <span className="font-medium text-good">Kan nu.</span>
+        ) : status.state === "nog-niet" ? (
+          <>
+            <span className="font-medium text-mistake">Nog niet. </span>
+            {status.reason} Zoek eerst een voorbereidende zet.
+          </>
+        ) : (
+          <>
+            <span className="font-medium text-[var(--muted)]">Nog niet bereikbaar. </span>
+            {status.reason ?? "Maak eerst de weg vrij."}
+          </>
+        )
+      ) : null;
+    body = (
+      <>
+        <p className="font-semibold">
+          <span className="num font-normal text-[var(--muted)]">
+            Stap {state.step! + 1}/{lesson.steps!.length} ·{" "}
+          </span>
+          {step.text}
         </p>
-      )}
-      {live && step && (
-        <div className="space-y-1.5 border-l-2 border-[var(--accent)] pl-3" aria-live="polite">
-          <p className="text-sm text-[var(--muted)]">
-            Stap {state.step! + 1} van {lesson.steps!.length}
+        {statusText && <p className="text-pretty">{statusText}</p>}
+      </>
+    );
+    more = (
+      <>
+        <p className="text-pretty">{step.why}</p>
+        {notes.map((p) => (
+          <p key={p.ply} className="text-pretty text-[var(--muted)]">
+            <span className="san mr-1.5 font-semibold">{plyName(p)}</span>
+            {p.note!.replaceAll("\n", " ")}
           </p>
-          <p className="text-lg font-semibold">{step.text}</p>
-          <p className="text-pretty text-[15px] leading-relaxed">{step.why}</p>
-          {help && status && (
-            <p className="text-pretty text-sm">
-              {status.state === "kan" ? (
-                <span className="font-medium text-good">Kan nu.</span>
-              ) : status.state === "nog-niet" ? (
-                <>
-                  <span className="font-medium text-mistake">Nog niet. </span>
-                  {status.reason} Zoek eerst een voorbereidende zet.
-                </>
-              ) : (
-                <>
-                  <span className="font-medium text-[var(--muted)]">Nog niet bereikbaar in één zet. </span>
-                  {status.reason ?? "Maak eerst de weg vrij."}
-                </>
-              )}
-            </p>
-          )}
-          <button
-            onClick={onSkip}
-            className="min-h-11 text-sm text-[var(--muted)] underline-offset-2 hover:text-[var(--fg)] hover:underline"
-          >
-            Past niet meer? Sla deze stap over
-          </button>
+        ))}
+        <button
+          onClick={onSkip}
+          className="min-h-11 text-[var(--muted)] underline-offset-2 hover:text-[var(--fg)] hover:underline"
+        >
+          Past niet meer? Sla deze stap over
+        </button>
+      </>
+    );
+  } else if (live && !focus && nextIdea) {
+    const last = notes.at(-1);
+    body = (
+      <p className="text-pretty">
+        <span className="font-semibold">Jouw zet: </span>
+        {nextIdea}
+      </p>
+    );
+    if (last)
+      more = (
+        <p className="text-pretty text-[var(--muted)]">
+          <span className="san mr-1.5 font-semibold">{plyName(last)}</span>
+          {last.note!.replaceAll("\n", " ")}
+        </p>
+      );
+  } else if (notes.length) {
+    const lines = notes.flatMap((p) => p.note!.split("\n").map((line, i) => ({ p, line, first: i === 0 })));
+    body = (
+      <p className="text-pretty">
+        <span className="san mr-1.5 font-semibold">{plyName(lines[0].p)}</span>
+        {lines[0].line}
+      </p>
+    );
+    if (lines.length > 1)
+      more = lines.slice(1).map(({ p, line, first }, i) => (
+        <p key={i} className="text-pretty">
+          {first && <span className="san mr-1.5 font-semibold">{plyName(p)}</span>}
+          {line}
+        </p>
+      ));
+  }
+  if (!body && !variation) return null;
+  return (
+    <section aria-label="Uitleg van de coach" className="space-y-1 px-1 text-[15px] leading-snug" aria-live="polite">
+      {variation && <p className="truncate text-sm font-medium text-[var(--accent)]">{variation}</p>}
+      {body && (
+        <div className={open ? "space-y-1.5" : "line-clamp-3 space-y-1"}>
+          {body}
+          {open && more}
         </div>
       )}
-      {lesson.steps && (
-        <ol className="space-y-1.5" aria-label="Plan">
-          {lesson.steps.map((st, i) => {
-            const done = state.done.includes(st.id);
-            const missed = state.skipped?.includes(st.id) || state.failed.includes(st.id);
-            const current = state.step === i && game.status === "bezig";
-            return (
-              <li key={st.id} className={`flex items-start gap-2 text-sm ${current ? "font-semibold" : ""}`}>
-                {done ? (
-                  <Check className="mt-0.5 size-4 shrink-0 text-good" aria-label="Gezet" />
-                ) : missed ? (
-                  <X className="mt-0.5 size-4 shrink-0 text-[var(--muted)]" aria-label="Niet gezet" />
-                ) : (
-                  <Circle
-                    className={`mt-0.5 size-4 shrink-0 ${current ? "fill-[var(--accent)] text-[var(--accent)]" : "text-[var(--muted)]"}`}
-                    aria-label={current ? "Huidige stap" : "Nog te doen"}
-                  />
-                )}
-                <span className={`min-w-0 flex-1 ${missed ? "text-[var(--muted)] line-through" : ""}`}>{st.text}</span>
-              </li>
-            );
-          })}
-        </ol>
+      {more && (
+        <button
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          className="min-h-9 text-sm font-medium text-[var(--accent)] underline-offset-2 hover:underline"
+        >
+          {open ? "Minder" : "Meer"}
+        </button>
       )}
-      <ul className="space-y-1.5" aria-label="Missies">
-        {lesson.missions.map((m) => {
-          const done = state.done.includes(m.id);
-          const failed = state.failed.includes(m.id);
-          const ready = !done && !failed && state.ready?.includes(m.id) && game.status === "bezig";
-          return (
-            <li key={m.id} className="flex items-start gap-2 text-sm" title={m.why}>
-              {done ? (
-                <Check className="mt-0.5 size-4 shrink-0 text-good" aria-label="Gehaald" />
-              ) : failed ? (
-                <X className="mt-0.5 size-4 shrink-0 text-[var(--muted)]" aria-label="Niet gehaald" />
-              ) : (
-                <Circle className="mt-0.5 size-4 shrink-0 text-[var(--muted)]" aria-label="Open" />
-              )}
-              <span className={`min-w-0 flex-1 ${failed ? "text-[var(--muted)] line-through" : ""}`}>{m.text}</span>
-              {ready && <span className="shrink-0 font-medium text-[var(--accent)]">kan nu</span>}
-            </li>
-          );
-        })}
-      </ul>
     </section>
+  );
+}
+
+/** Onder het bord, bij een aanval: de stappen van het plan met hun stand. */
+function PlanList({ game }: { game: GameRecord }) {
+  const lesson = lessonOf(game)!;
+  const state = game.lesson!;
+  if (!lesson.steps) return null;
+  return (
+    <ol className="space-y-1.5 px-1" aria-label="Plan">
+      {lesson.steps.map((st, i) => {
+        const done = state.done.includes(st.id);
+        const missed = state.skipped?.includes(st.id) || state.failed.includes(st.id);
+        const current = state.step === i && game.status === "bezig";
+        return (
+          <li key={st.id} className={`flex items-start gap-2 text-sm ${current ? "font-semibold" : ""}`}>
+            {done ? (
+              <Check className="mt-0.5 size-4 shrink-0 text-good" aria-label="Gezet" />
+            ) : missed ? (
+              <X className="mt-0.5 size-4 shrink-0 text-[var(--muted)]" aria-label="Niet gezet" />
+            ) : (
+              <Circle
+                className={`mt-0.5 size-4 shrink-0 ${current ? "fill-[var(--accent)] text-[var(--accent)]" : "text-[var(--muted)]"}`}
+                aria-label={current ? "Huidige stap" : "Nog te doen"}
+              />
+            )}
+            <span className={`min-w-0 flex-1 ${missed ? "text-[var(--muted)] line-through" : ""}`}>{st.text}</span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -367,6 +407,12 @@ export function PlayView() {
   const commit = useCallback(async () => {
     const g = gameRef.current;
     if (!g) return;
+    // Opening leren: zodra de theorie voorbij is één keer de voortgang (sterren) bijwerken.
+    const ls = g.lesson;
+    if (ls && ls.bookEnd !== undefined && !ls.recorded && lessonOf(g)?.kind === "opening") {
+      ls.recorded = true;
+      await repo.recordDrill(ls.id, g.playerColor, ls.slipAt?.length ?? 0);
+    }
     setGame({ ...g, plies: [...g.plies] });
     await repo.saveGame(g);
   }, [repo]);
@@ -775,7 +821,13 @@ export function PlayView() {
         )}
 
         <div ref={boardRef} className="scroll-mt-2 space-y-2">
-          <div className="board-touch aspect-square w-full max-w-[560px] overflow-hidden rounded-lg">
+          {lesson && !finished && <CoachStrip game={game} focus={focusPly} live={canInteract} onSkip={skipStep} />}
+          <div
+            className={`board-touch mx-auto aspect-square w-full overflow-hidden rounded-lg ${
+              // Les: bord niet hoger dan het scherm toelaat, zodat coach, bord en knoppen samen in beeld passen.
+              lesson ? "max-w-[min(560px,calc(100svh-18rem))]" : "max-w-[560px]"
+            }`}
+          >
             <Chessboard
               options={{
                 id: "speelbord",
@@ -861,7 +913,7 @@ export function PlayView() {
 
         {hintActive && <HintText hints={hint.hints} level={hintLevel} />}
 
-        {lesson && <LessonPanel game={game} focus={focusPly} live={canInteract} onSkip={skipStep} />}
+        {lesson && <PlanList game={game} />}
 
         {/* Telefoon: beoordeling direct onder het bord, met de pauzeknoppen erin. */}
         {showLabels && feedbackPly?.label && <div className="lg:hidden">{feedback}</div>}

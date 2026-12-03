@@ -76,6 +76,7 @@ export function lessonAfterPlayerPly(g: GameRecord, ply: PlyRecord): { deviated:
       ply.note = bookNote(lesson, [...before, ply.san]) ?? "Theorie.";
     } else if (book.length) {
       state.bookEnd = ply.ply;
+      state.slipAt = [...new Set([...(state.slipAt ?? []), ply.ply])];
       updateCurrentStep(g, lesson);
       const usual = book[0];
       const why = bookNote(lesson, [...before, usual]);
@@ -370,7 +371,8 @@ export function lessonFinished(g: GameRecord): boolean {
 /** Na terugnemen: theoriestand, commentaar en missies opnieuw opbouwen uit de overgebleven zetten. */
 export function lessonReplay(g: GameRecord) {
   if (!lessonOf(g)) return;
-  g.lesson = { id: g.lesson!.id, done: [], failed: [], skipped: g.lesson!.skipped };
+  const prev = g.lesson!;
+  g.lesson = { id: prev.id, done: [], failed: [], skipped: prev.skipped, slipAt: prev.slipAt, recorded: prev.recorded };
   const plies = g.plies;
   g.plies = [];
   for (const p of plies) {

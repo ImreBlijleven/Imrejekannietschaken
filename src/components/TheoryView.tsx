@@ -101,7 +101,7 @@ export function TheoryView({ page }: { page: TheoryPage }) {
       return;
     }
     if ("opening" in page.practice) {
-      router.push(`/oefenen/openingen/${page.practice.opening}/${side === "w" ? "wit" : "zwart"}`);
+      router.push(`/oefenen/les/${page.practice.opening}?kant=${side === "w" ? "wit" : "zwart"}`);
       return;
     }
     if ("theme" in page.practice) {
@@ -282,7 +282,7 @@ export function TheoryView({ page }: { page: TheoryPage }) {
           </p>
         )}
 
-        {LESSONS.filter((l) => l.opening === page.id).map((l) => (
+        {LESSONS.filter((l) => l.steps && l.opening === page.id).map((l) => (
           <Link
             key={l.id}
             href={`/oefenen/les/${l.id}`}

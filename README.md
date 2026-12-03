@@ -19,12 +19,12 @@ je vaak maakt.
 - **Hints** (lampje) in de trainingsmodus en bij Oefenen; bij "Zonder hulp" aan te zetten met "Hints toestaan"
   (het aantal gebruikte hints staat bij de uitslag): idee → stuk → zet, bepaald met vaste regels
   (`src/lib/training/hints.ts`), niet door het taalmodel.
-- **Oefenen**: openingen met wit of zwart (bv. *Tegen het Koningsindisch* met de Damegambiet-opzet). De computer
-  speelt de theorie met wisselende varianten; jij moet de theoriezet vinden. Wijk je af, dan beoordeelt Stockfish
-  of dat ook kan. Onder de titel staat welke variant er gespeeld wordt (bv. *Koningsindisch, Sämisch-variant*),
-  steeds specifieker naarmate de zetten die bepalen. Het lampje geeft hints in drie stappen: een idee
-  ("Er is een paardvork mogelijk", "Hoe kun je druk zetten op f7?"), dan het stuk, dan de zet. De eerste hint
-  per zet telt als fout. Foutloze rondes op rij geven sterren. Aan het eind kun je vanuit die stelling verder spelen.
+- **Opening leren** (10 openingen, met wit of zwart): je speelt de opening tegen Stockfish op je eigen Elo. Zolang de
+  theorie loopt speelt de tegenstander theorie met wisselende varianten, en legt de coach elke zet uit, vooraf het
+  idee van jouw volgende zet ("Jouw zet: …") en achteraf de zet van de tegenstander. Boven het bord staat de naam van
+  de variant. Verlaat je de theorie, dan zegt de coach wat gebruikelijk is; met *Begeleid* pauzeert de partij als je
+  zet niet goed is (terugnemen kan). Daarna noemt de coach het plan en speel je nog 12 zetten; geslaagd als je dan niet
+  duidelijk slechter staat. Theorie volgen zonder af te wijken geeft sterren.
   Daarnaast eindspelsituaties met een doel: mat zetten, promoveren of **remise houden** (geslaagd bij remise of na
   30 overleefde zetten tegen Stockfish op volle sterkte), o.a. Lucena, Philidor, oppositie en mat met twee lopers.
 - **Train 10 minuten**: een dagelijkse mix van herkansingen, herhalingen en nieuwe puzzels in je zwakke thema's,
@@ -40,12 +40,8 @@ je vaak maakt.
   mat in 2, verdedigen, …), gekozen rond je puzzelrating. "Voor jou" kiest thema's die bij je foutpatronen passen.
 - **Theorie**: per eindspel, tactiekthema en opening een pagina met kern, doel, een bord om zet voor zet door te
   bladeren (met uitleg per zet) en "Onthoud"-punten. Bij openingen ook alle varianten met hun idee.
-- **Les-partij** (nu: Damegambiet): je speelt de opening tegen Stockfish op je eigen Elo; zolang de theorie loopt
-  speelt de tegenstander theorie en legt de coach elke zet uit (vaste teksten, geen taalmodel). Verlaat je de
-  theorie, dan zegt de coach wat gebruikelijk is; met *Begeleid* pauzeert de partij dan als je zet niet goed is.
-  Daarna noemt de coach het plan en speel je nog 12 zetten met missies (ontwikkelen, rokeren, toren op de c-lijn),
-  die met vaste regels op het bord worden gecontroleerd. Geslaagd als alle missies gehaald zijn en je niet duidelijk
-  slechter staat (winstkans ≥ 40%).
+- **Coach boven het bord**: in een les of aanval staat de belangrijkste uitleg kort (max. drie regels, uit te klappen)
+  boven het bord, en het bord past zich aan de schermhoogte aan, zodat je niet hoeft te scrollen.
 - **Aanval oefenen** (nu: Pillsbury-aanval): je speelt de opening met de coach naar de juiste structuur, daarna
   leidt de coach je **vooraf** door het plan (Bd3, rokeren, Ne5, f4, Qf3, Qh3). Vóór elke zet zie je de huidige
   stap met uitleg, het doelveld op het bord, en met *Begeleid* rekent Stockfish vooraf na of de stap nu kan:

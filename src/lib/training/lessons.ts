@@ -36,7 +36,7 @@ export interface Mission {
 
 export interface Lesson {
   id: string;
-  kind?: "missies" | "aanval"; // standaard: missies
+  kind?: "missies" | "opening" | "aanval"; // standaard: missies
   opening: string; // id in OPENINGS
   title: string;
   side: Side;
@@ -65,63 +65,31 @@ export const ATTACK_MAX = 22;
 /** Minimale winstkans (%) aan het eind om de les als geslaagd te tellen: niet duidelijk slechter staan. */
 export const LESSON_MIN_WIN = 40;
 
+/** Opening leren: voor elke opening een les met de theorielijnen van de oefening en uitleg bij elke zet. */
+const OPENING_LESSONS: Lesson[] = OPENING_THEORY.map((t) => {
+  const notes: Record<string, string> = {};
+  for (const [prefix, moves] of t.branches) {
+    const played = prefix.split(" ");
+    for (const [san, why] of moves) {
+      played.push(san);
+      notes[played.join(" ")] = why;
+    }
+  }
+  return {
+    id: t.id,
+    kind: "opening",
+    opening: t.id,
+    title: t.title,
+    side: t.side,
+    intro: `${t.core} De tegenstander speelt de bekende varianten; de coach legt elke zet uit en zegt het als je de theorie verlaat. Daarna speel je nog ${LESSON_MOVES} zetten met het plan.`,
+    plan: t.plan,
+    missions: [],
+    notes,
+  };
+});
+
 export const LESSONS: Lesson[] = [
-  {
-    id: "damegambiet",
-    opening: "damegambiet",
-    title: "Damegambiet",
-    side: "w",
-    intro:
-      "Je speelt het Damegambiet met wit. De tegenstander kiest een van de bekende antwoorden: geweigerd, Slavisch of aangenomen. De coach legt elke theoriezet uit en zegt het als je ervan afwijkt. Na de theorie speel je het middenspel uit met een plan.",
-    plan: "De theorie is op. Het plan: rokeer, zet je torens op c1 en d1 en houd druk op d5. Neemt zwart op c4, haal de pion terug met je loper. Komt er een ruil op d5 met zwarte pionnen op c6 en d5, dan is de minderheidsaanval b4–b5 het plan.",
-    missions: [
-      {
-        id: "ontwikkel",
-        text: "Ontwikkel je paarden en lopers, uiterlijk bij zet 10",
-        why: "Lichte stukken eerst in het spel, dan pas plannen maken.",
-        check: { kind: "ontwikkeld" },
-        before: 10,
-      },
-      {
-        id: "rokeer",
-        text: "Rokeer, uiterlijk bij zet 12",
-        why: "Je koning in veiligheid en je toren naar het midden.",
-        check: { kind: "gerokeerd" },
-        before: 12,
-      },
-      {
-        id: "c-lijn",
-        text: "Zet een toren op de c-lijn",
-        why: "Na c4 gaat de c-lijn vaak open. Een toren op c1 zet druk op c6 en c7.",
-        check: { kind: "toren-op-lijn", file: "c" },
-      },
-    ],
-    notes: {
-      // Slavisch
-      "d4 d5 c4 c6": "Slavisch: zwart dekt d5 met de c-pion en houdt de loper op c8 vrij.",
-      "d4 d5 c4 c6 Nf3": "Ontwikkelt en houdt e5 onder controle.",
-      "d4 d5 c4 c6 Nf3 Nf6": "Zwart ontwikkelt en dekt d5 nog eens.",
-      "d4 d5 c4 c6 Nf3 Nf6 Nc3": "Valt d5 nog een keer aan.",
-      "d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4":
-        "Zwart slaat op c4. Met c6 achter de hand kan zwart de pion soms met b5 vasthouden.",
-      "d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4": "Voorkomt b5, zodat zwart de pion niet kan vasthouden.",
-      "d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 Bf5": "De loper komt naar buiten vóór e6, net als in het Caro-Kann.",
-      "d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 Bf5 e3": "Opent de loper op f1 om de pion op c4 terug te nemen.",
-      "d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 Bf5 e3 e6": "Zwart opent de loper op f8.",
-      "d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 Bf5 e3 e6 Bxc4": "Wit heeft de pion terug en een prettig centrum.",
-      "d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 Bf5 e3 e6 Bxc4 Bb4": "Zwart pent het paard op c3 en rokeert straks.",
-      // Damegambiet aangenomen
-      "d4 d5 c4 dxc4": "Zwart neemt de pion. Wit krijgt hem bijna altijd terug en heeft dan het centrum.",
-      "d4 d5 c4 dxc4 Nf3": "Ontwikkelt en voorkomt e5.",
-      "d4 d5 c4 dxc4 Nf3 Nf6": "Zwart ontwikkelt.",
-      "d4 d5 c4 dxc4 Nf3 Nf6 e3": "Opent de loper op f1 om c4 terug te nemen.",
-      "d4 d5 c4 dxc4 Nf3 Nf6 e3 e6": "Zwart opent de loper op f8.",
-      "d4 d5 c4 dxc4 Nf3 Nf6 e3 e6 Bxc4": "De pion is terug.",
-      "d4 d5 c4 dxc4 Nf3 Nf6 e3 e6 Bxc4 c5": "Zwart valt d4 aan, het witte centrum.",
-      "d4 d5 c4 dxc4 Nf3 Nf6 e3 e6 Bxc4 c5 O-O": "Wit rokeert.",
-      "d4 d5 c4 dxc4 Nf3 Nf6 e3 e6 Bxc4 c5 O-O a6": "Zwart bereidt b5 voor om de loper te verjagen.",
-    },
-  },
+  ...OPENING_LESSONS,
   {
     id: "pillsbury",
     kind: "aanval",

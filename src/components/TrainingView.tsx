@@ -77,7 +77,7 @@ function storedElo(): number {
 
 type Feedback = { kind: "ok" | "ook" | "fout"; text: string; arrow?: { from: string; to: string } };
 
-export function OpeningDrillView({ drill, side, onExit }: { drill: OpeningDrill; side: Side; onExit: () => void }) {
+function OpeningDrillView({ drill, side, onExit }: { drill: OpeningDrill; side: Side; onExit: () => void }) {
   const router = useRouter();
   const [moves, setMoves] = useState<string[]>([]);
   const [mistakes, setMistakes] = useState(0);
@@ -531,7 +531,7 @@ export function TrainingView() {
         </li>
       </ul>
 
-      {(["aanval", "missies"] as const).map((kind) => (
+      {(["aanval"] as const).map((kind) => (
         <section key={kind} className="space-y-2" aria-label={kind === "aanval" ? "Aanvallen" : "Les-partijen"}>
           <h2 className="text-sm text-[var(--muted)]">{kind === "aanval" ? "Aanvallen" : "Les-partijen"}</h2>
           <ul className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
@@ -658,8 +658,8 @@ export function TrainingView() {
             const theory = theoryFor({ opening: o.id });
             return (
               <li key={o.id} className="flex items-center">
-                <button
-                  onClick={() => setActive(o)}
+                <Link
+                  href={`/oefenen/les/${o.id}?kant=${side === "w" ? "wit" : "zwart"}`}
                   className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-1 py-2.5 text-left"
                 >
                   <span className="min-w-0 flex-1">
@@ -668,7 +668,7 @@ export function TrainingView() {
                   </span>
                   <Stars n={Math.min(3, rec?.streak ?? 0)} />
                   <ChevronRight className="size-4 shrink-0 text-[var(--muted)]" aria-hidden />
-                </button>
+                </Link>
                 {theory && <TheoryLink id={theory} name={openingName(o, side)} />}
               </li>
             );

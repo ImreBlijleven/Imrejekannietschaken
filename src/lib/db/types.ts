@@ -78,6 +78,8 @@ export interface LessonState {
   bookEnd?: number; // index van de eerste zet buiten de theorie
   ready?: string[]; // missies die nu met een goede zet te halen zijn (alleen met hulp)
   endWin?: number; // winstkans (%) aan het eind van de les
+  slipAt?: number[]; // zetten waarmee je de theorie verliet (blijft na terugnemen staan)
+  recorded?: boolean; // voortgang (sterren) al bijgewerkt
   step?: number; // aanval: index van de huidige planstap
   skipped?: string[]; // aanval: overgeslagen stappen
   allDoneAt?: number; // aanval: index van de zet waarmee de laatste stap gezet werd

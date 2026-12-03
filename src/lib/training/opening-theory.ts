@@ -15,6 +15,9 @@ export interface OpeningTheory {
   steps: [san: string, why?: string, marks?: TheoryMarks][];
   remember: string[];
   ideas: Record<string, string>; // variantnaam → idee in één zin
+  plan: string; // wat de coach in de les zegt als de theorie op is
+  /** Uitleg bij de andere theorielijnen: vanaf `prefix` (zetten) de zetten met uitleg. */
+  branches: [prefix: string, moves: [san: string, why: string][]][];
 }
 
 export const OPENING_THEORY: OpeningTheory[] = [
@@ -55,6 +58,29 @@ export const OPENING_THEORY: OpeningTheory[] = [
       Tweepaardjesspel: "Zwart valt met 3...Nf6 meteen e4 aan in plaats van de loper te ontwikkelen.",
       "Tweepaardjesspel, rustige variant (4.d3)": "Wit dekt e4 rustig en vermijdt de scherpe varianten met Ng5.",
     },
+    plan: "De theorie is op. Wit wil later d4 spelen, voorbereid met Re1 en Nbd2, of op de koningsvleugel aanvallen. Zwart houdt e5 stevig en zoekt tegenspel met …d5.",
+    branches: [
+      [
+        "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3",
+        [
+          ["a6", "Zwart maakt een vluchtveld op a7 voor de loper, zodat b4 of d4 hem niet met tempo verjaagt."],
+          ["O-O", "Wit rokeert."],
+          ["d6", "Dekt e5 en opent de loper op c8."],
+        ],
+      ],
+      [
+        "e4 e5 Nf3 Nc6 Bc4",
+        [
+          ["Nf6", "Tweepaardjesspel: zwart valt meteen e4 aan."],
+          ["d3", "Wit dekt e4 rustig en vermijdt de scherpe varianten."],
+          ["Be7", "Zwart kiest een solide opstelling."],
+          ["O-O", "Wit rokeert."],
+          ["O-O", "Zwart rokeert."],
+          ["Re1", "De toren steunt e4 en bereidt d4 voor."],
+          ["d6", "Dekt e5 en opent de loper op c8."],
+        ],
+      ],
+    ],
   },
   {
     id: "spaans",
@@ -97,6 +123,28 @@ export const OPENING_THEORY: OpeningTheory[] = [
       "Berlijnse verdediging": "Zwart valt met 3...Nf6 meteen e4 aan; een heel solide verdediging.",
       "Berlijnse muur": "Na de dameruil ontstaat een eindspel-achtig middenspel waarin zwart zeer stevig staat.",
     },
+    plan: "De theorie is op. Wit wil d4 spelen en het paard via d2 en f1 naar de koningsvleugel brengen. Zwart zoekt tegenspel op de damevleugel met …c5 en …Na5.",
+    branches: [
+      [
+        "e4 e5 Nf3 Nc6 Bb5",
+        [
+          ["Nf6", "Berlijns: zwart valt meteen e4 aan."],
+          ["O-O", "Wit rokeert en geeft e4 even prijs: na d4 komt wit snel in het spel."],
+          ["Nxe4", "Zwart neemt de pion."],
+          ["d4", "Wit opent het centrum en valt e5 aan."],
+          ["Nd6", "Het paard trekt terug en valt de loper op b5 aan."],
+          ["Bxc6", "Wit ruilt de loper."],
+          ["dxc6", "Zwart slaat terug naar het centrum; de lijnen voor de lopers gaan open."],
+          ["dxe5", "Wit verjaagt het paard van d6."],
+          ["Nf5", "Het paard vindt een goed veld."],
+          ["Qxd8+", "Wit ruilt de dames: dit is de Berlijnse muur."],
+          [
+            "Kxd8",
+            "De koning slaat terug. Rokeren kan niet meer, maar zonder dames is dat minder erg; zwart heeft het loperpaar.",
+          ],
+        ],
+      ],
+    ],
   },
   {
     id: "schots",
@@ -130,6 +178,23 @@ export const OPENING_THEORY: OpeningTheory[] = [
       "Schmidt-variant (4...Nf6)": "Zwart ontwikkelt en valt e4 aan in plaats van het paard.",
       "Mieses-variant": "Wit ruilt op c6 en duwt e5: scherp spel met een verzwakte zwarte pionstructuur.",
     },
+    plan: "De theorie is op. Wit heeft vrij spel en ruimte; rokeren en de torens naar het centrum. Zwart zoekt druk op e4 en wil het centrum aanvallen met …d5.",
+    branches: [
+      [
+        "e4 e5 Nf3 Nc6 d4 exd4 Nxd4",
+        [
+          ["Nf6", "Zwart valt e4 aan in plaats van het paard."],
+          ["Nxc6", "Wit ruilt op c6 voordat het centrum onder druk komt."],
+          ["bxc6", "Zwart slaat terug naar het centrum."],
+          ["e5", "Wit verjaagt het paard met tempo."],
+          ["Qe7", "Zwart pent de pion op e5 tegen de witte koning."],
+          ["Qe2", "Wit heft de penning op."],
+          ["Nd5", "Het paard springt naar het centrum."],
+          ["c4", "Wit verjaagt het paard."],
+          ["Ba6", "Zwart pent de pion op c4 tegen de dame op e2."],
+        ],
+      ],
+    ],
   },
   {
     id: "najdorf",
@@ -172,6 +237,20 @@ export const OPENING_THEORY: OpeningTheory[] = [
       "Najdorf, Engelse aanval (6.Be3)": "Wit speelt Be3, f3, Qd2 en rokeert lang voor een pionnenstorm.",
       "Najdorf, Opočenský-variant (6.Be2)": "Wit ontwikkelt rustig en rokeert kort.",
     },
+    plan: "De theorie is op. Bij tegengestelde rokades stormen beide kanten met pionnen op de koning af: wit met g4–g5, zwart met …b5–b4. Anders draait alles om het veld d5.",
+    branches: [
+      [
+        "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6",
+        [
+          ["Be2", "Wit ontwikkelt rustig en wil kort rokeren."],
+          ["e5", "Zwart verjaagt het paard en neemt ruimte in het centrum."],
+          ["Nb3", "Het paard trekt terug."],
+          ["Be7", "Zwart ontwikkelt en wil rokeren."],
+          ["O-O", "Wit rokeert."],
+          ["O-O", "Zwart rokeert. Het gevecht draait om het veld d5."],
+        ],
+      ],
+    ],
   },
   {
     id: "caro-kann",
@@ -214,6 +293,37 @@ export const OPENING_THEORY: OpeningTheory[] = [
       "Doorschuifvariant, Short-systeem": "Wit ontwikkelt rustig met Nf3 en Be2 en speelt positioneel.",
       "Ruilvariant (3.exd5)": "Een symmetrische pionstructuur; wit speelt vaak Bd3 en c3.",
     },
+    plan: "De theorie is op. Zwart staat solide en speelt …c5 of …e5 tegen het centrum. Wit gebruikt de ruimte voor een aanval op de koningsvleugel of het veld e5.",
+    branches: [
+      [
+        "e4 c6 d4 d5",
+        [
+          ["e5", "Doorschuifvariant: wit neemt ruimte en sluit het centrum."],
+          ["Bf5", "De loper komt naar buiten vóór e6."],
+          ["Nf3", "Wit ontwikkelt."],
+          ["e6", "Zwart opent de loper op f8; de loper op f5 staat al buiten de pionketen."],
+          ["Be2", "Het Short-systeem: rustige ontwikkeling."],
+          ["c5", "Zwart valt de basis van de pionketen aan: d4."],
+          ["Be3", "Wit dekt d4."],
+          ["cxd4", "Zwart ruilt."],
+          ["Nxd4", "Wit slaat terug met het paard en valt de loper op f5 aan."],
+          ["Ne7", "Zwart ontwikkelt en dekt de loper op f5."],
+        ],
+      ],
+      [
+        "e4 c6 d4 d5",
+        [
+          ["exd5", "Ruilvariant: wit ruilt meteen."],
+          ["cxd5", "Zwart slaat terug met de c-pion; de structuur is symmetrisch."],
+          ["Bd3", "De loper kijkt naar h7 en houdt f5 onder controle."],
+          ["Nc6", "Zwart ontwikkelt en zet druk op d4."],
+          ["c3", "Wit steunt d4."],
+          ["Nf6", "Zwart ontwikkelt."],
+          ["Bf4", "De loper komt actief naar buiten."],
+          ["Bg4", "Zwart ontwikkelt de loper met tempo: hij valt de dame op d1 aan."],
+        ],
+      ],
+    ],
   },
   {
     id: "frans",
@@ -254,6 +364,22 @@ export const OPENING_THEORY: OpeningTheory[] = [
       "Steinitz-variant (4.e5)": "Wit duwt e5 en verjaagt het paard; zwart valt de keten aan met c5.",
       "Doorschuifvariant (3.e5)": "Wit duwt meteen e5; zwart valt d4 aan met c5, Nc6 en Qb6.",
     },
+    plan: "De theorie is op. Zwart valt de witte pionketen aan met …c5 en later …f6. Wit houdt d4 en e5 stevig en zoekt ruimte op de koningsvleugel.",
+    branches: [
+      [
+        "e4 e6 d4 d5",
+        [
+          ["e5", "Doorschuifvariant: wit neemt ruimte."],
+          ["c5", "Zwart valt de basis van de keten aan."],
+          ["c3", "Wit steunt d4."],
+          ["Nc6", "Meer druk op d4."],
+          ["Nf3", "Wit dekt d4."],
+          ["Qb6", "De dame zet druk op d4 en b2."],
+          ["a3", "Wit bereidt b4 voor om ruimte op de damevleugel te nemen."],
+          ["c4", "Zwart sluit de damevleugel; de pion op c4 neemt b3 en d3 weg."],
+        ],
+      ],
+    ],
   },
   {
     id: "damegambiet",
@@ -295,6 +421,39 @@ export const OPENING_THEORY: OpeningTheory[] = [
       "Slavisch, Tsjechische variant": "Zwart slaat op c4 en ontwikkelt de loper naar f5; wit speelt a4.",
       "Damegambiet aangenomen": "Zwart slaat op c4 en geeft het centrum tijdelijk op voor vrij spel.",
     },
+    plan: "De theorie is op. Wit rokeert, zet de torens op c1 en d1 en houdt druk op d5. Neemt zwart op c4, haal de pion terug met de loper. Na een ruil op d5 met zwarte pionnen op c6 en d5 is de minderheidsaanval b4–b5 het plan.",
+    branches: [
+      [
+        "d4 d5 c4",
+        [
+          ["c6", "Slavisch: zwart dekt d5 met de c-pion en houdt de loper op c8 vrij."],
+          ["Nf3", "Ontwikkelt en houdt e5 onder controle."],
+          ["Nf6", "Zwart ontwikkelt en dekt d5 nog eens."],
+          ["Nc3", "Valt d5 nog een keer aan."],
+          ["dxc4", "Zwart slaat op c4. Met c6 achter de hand kan zwart de pion soms met b5 vasthouden."],
+          ["a4", "Voorkomt b5, zodat zwart de pion niet kan vasthouden."],
+          ["Bf5", "De loper komt naar buiten vóór e6, net als in het Caro-Kann."],
+          ["e3", "Opent de loper op f1 om de pion op c4 terug te nemen."],
+          ["e6", "Zwart opent de loper op f8."],
+          ["Bxc4", "Wit heeft de pion terug en een prettig centrum."],
+          ["Bb4", "Zwart pent het paard op c3 en rokeert straks."],
+        ],
+      ],
+      [
+        "d4 d5 c4",
+        [
+          ["dxc4", "Zwart neemt de pion. Wit krijgt hem bijna altijd terug en heeft dan het centrum."],
+          ["Nf3", "Ontwikkelt en voorkomt e5."],
+          ["Nf6", "Zwart ontwikkelt."],
+          ["e3", "Opent de loper op f1 om c4 terug te nemen."],
+          ["e6", "Zwart opent de loper op f8."],
+          ["Bxc4", "De pion is terug."],
+          ["c5", "Zwart valt d4 aan, het witte centrum."],
+          ["O-O", "Wit rokeert."],
+          ["a6", "Zwart bereidt b5 voor om de loper te verjagen."],
+        ],
+      ],
+    ],
   },
   {
     id: "koningsindisch",
@@ -339,6 +498,30 @@ export const OPENING_THEORY: OpeningTheory[] = [
       "Koningsindisch, Petrosjan-variant (7.d5)": "Wit sluit meteen het centrum en speelt Bg5.",
       "Koningsindisch, Sämisch-variant (5.f3)": "Wit dekt e4 met f3, speelt Be3 en Qd2 en rokeert soms lang.",
     },
+    plan: "De theorie is op. Na d5 is het centrum dicht: wit valt aan op de damevleugel (c5, b4), zwart op de koningsvleugel met …f5, …f4 en …g5.",
+    branches: [
+      [
+        "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5",
+        [
+          ["d5", "Petrosjan-variant: wit sluit meteen het centrum."],
+          ["a5", "Zwart remt de witte aanval op de damevleugel: b4 wordt lastiger."],
+          ["Bg5", "De loper pent het paard op f6."],
+          ["h6", "Zwart vraagt de loper wat hij wil."],
+        ],
+      ],
+      [
+        "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+        [
+          ["f3", "Sämisch-variant: wit dekt e4 met een pion."],
+          ["O-O", "Zwart rokeert."],
+          ["Be3", "Wit ontwikkelt; Qd2 volgt."],
+          ["c5", "Zwart valt het centrum aan vanaf de zijkant."],
+          ["Nge2", "Het paard gaat via e2, omdat f3 bezet is."],
+          ["Nc6", "Zwart ontwikkelt en voert de druk op d4 op."],
+          ["Qd2", "Wit verbindt de stukken en kan lang rokeren."],
+        ],
+      ],
+    ],
   },
   {
     id: "nimzo",
@@ -372,6 +555,20 @@ export const OPENING_THEORY: OpeningTheory[] = [
       "Nimzo-Indisch, Rubinstein-variant (4.e3)": "Wit ontwikkelt rustig en accepteert eventueel dubbelpionnen.",
       "Nimzo-Indisch, klassieke variant (4.Qc2)": "Wit dekt c3 met de dame om dubbelpionnen te voorkomen.",
     },
+    plan: "De theorie is op. Na een ruil op c3 speelt wit met het loperpaar en het centrum; zwart richt zich op de pionnen op c3 en c4 en op het veld e4.",
+    branches: [
+      [
+        "d4 Nf6 c4 e6 Nc3 Bb4",
+        [
+          ["Qc2", "Klassieke variant: de dame dekt c3, zodat wit na Bxc3 met de dame kan terugslaan."],
+          ["O-O", "Zwart rokeert."],
+          ["a3", "Wit vraagt de loper meteen om een besluit."],
+          ["Bxc3+", "Zwart ruilt en krijgt snelle ontwikkeling; wit houdt het loperpaar."],
+          ["Qxc3", "Wit slaat terug met de dame: geen dubbelpionnen."],
+          ["b6", "Zwart zet de loper op b7, gericht op e4."],
+        ],
+      ],
+    ],
   },
   {
     id: "londen",
@@ -411,5 +608,23 @@ export const OPENING_THEORY: OpeningTheory[] = [
       "Londen-systeem (tegen ...Nf6)": "Dezelfde opbouw tegen 1...Nf6.",
       "Londen-systeem tegen Koningsindisch-opzet": "Zwart zet de loper op g7; wit houdt de opbouw en rokeert kort.",
     },
+    plan: "De theorie is op. Wit rokeert en zoekt een aanval met Ne5 en f4, of breekt in het centrum met e4. Zwart zoekt tegenspel met …c5 en druk op b2.",
+    branches: [
+      [
+        "d4",
+        [
+          ["Nf6", "Zwart ontwikkelt eerst een paard."],
+          ["Bf4", "Ook hier: de loper vroeg naar f4."],
+          ["g6", "Zwart kiest een Koningsindische opstelling."],
+          ["e3", "De vaste opbouw: e3."],
+          ["Bg7", "Zwart fianchetteert de loper."],
+          ["Nf3", "Wit ontwikkelt."],
+          ["O-O", "Zwart rokeert."],
+          ["Be2", "Wit ontwikkelt de loper rustig naar e2."],
+          ["d6", "Zwart bereidt …e5 voor."],
+          ["O-O", "Wit rokeert."],
+        ],
+      ],
+    ],
   },
 ];
