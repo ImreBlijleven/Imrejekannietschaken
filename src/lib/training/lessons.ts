@@ -5,7 +5,7 @@
 //   op het bord gecontroleerd, niet door het taalmodel. Gecontroleerd door scripts/check-theory.mts.
 
 import { Chess, type Square } from "chess.js";
-import { OPENINGS, type Side } from "./drills";
+import { OPENINGS, type OpeningDrill, type Side } from "./drills";
 import { OPENING_THEORY } from "./opening-theory";
 import { bookMoves } from "./tree";
 
@@ -184,7 +184,7 @@ export function positionKey(fen: string): string {
 }
 
 interface BookEntry {
-  next: Map<string, { prefix: string[]; count: number }>; // theoriezet → zetten tot en met die zet, aantal lijnen
+  next: Map<string, { prefixes: string[][]; count: number }>; // theoriezet → zettenreeksen tot en met die zet, aantal lijnen
 }
 
 const bookCache = new Map<string, Map<string, BookEntry>>();
@@ -206,11 +206,37 @@ function bookIndex(lesson: Lesson): Map<string, BookEntry> {
       if (i === line.length) break;
       const san = c.move(line[i]).san;
       const prev = entry.next.get(san);
-      entry.next.set(san, { prefix: prev?.prefix ?? line.slice(0, i + 1), count: (prev?.count ?? 0) + 1 });
+      entry.next.set(san, {
+        prefixes: [...(prev?.prefixes ?? []), line.slice(0, i + 1)],
+        count: (prev?.count ?? 0) + 1,
+      });
     }
   }
   bookCache.set(lesson.id, index);
   return index;
+}
+
+/**
+ * Naam van de variant op basis van stellingen (niet de zettenvolgorde): de variant waarvan de stelling het laatst
+ * in de partij voorkwam, bij gelijkspel de langste. `fens` = alle stellingen van de partij tot nu toe.
+ */
+export function variationByPosition(drill: OpeningDrill, fens: string[]): string | null {
+  const seen = new Map<string, number>();
+  fens.forEach((f, i) => seen.set(positionKey(f), i));
+  let best: { name: string; at: number; len: number } | null = null;
+  for (const v of drill.variations) {
+    const c = new Chess();
+    try {
+      for (const m of v.moves) c.move(m);
+    } catch {
+      continue;
+    }
+    const at = seen.get(positionKey(c.fen()));
+    if (at === undefined) continue;
+    if (!best || at > best.at || (at === best.at && v.moves.length > best.len))
+      best = { name: v.name, at, len: v.moves.length };
+  }
+  return best?.name ?? null;
 }
 
 /** Komt deze stelling in de theorie van de les voor (ook via een andere zettenvolgorde)? */
@@ -226,8 +252,13 @@ export function bookMovesAt(lesson: Lesson, fen: string): { san: string; count: 
 
 /** Uitleg bij theoriezet `san` in stelling `fen` (ook na een transpositie). */
 export function bookNoteAt(lesson: Lesson, fen: string, san: string): string | undefined {
+  // Dezelfde stelling kan via verschillende zettenreeksen ontstaan; de eerste reeks met uitleg telt.
   const hit = bookIndex(lesson).get(positionKey(fen))?.next.get(san);
-  return hit ? bookNote(lesson, hit.prefix) : undefined;
+  for (const prefix of hit?.prefixes ?? []) {
+    const note = bookNote(lesson, prefix);
+    if (note) return note;
+  }
+  return undefined;
 }
 
 /** Theoriezetten in deze stelling (leeg = buiten de theorie of de theorie is op). */

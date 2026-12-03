@@ -6,7 +6,7 @@ import { Chess } from "chess.js";
 import { createNodeEngine } from "./node-engine.mts";
 import { THEORY, type TheoryMarks } from "../src/lib/training/theory";
 import { OPENINGS, POSITIONS } from "../src/lib/training/drills";
-import { LESSONS, bookNote, lessonLines, missionMet } from "../src/lib/training/lessons";
+import { LESSONS, bookNoteAt, lessonLines, missionMet } from "../src/lib/training/lessons";
 import { classify, winPercent } from "../src/lib/chess/evaluation";
 
 await new Promise((r) => setTimeout(r, 500));
@@ -96,9 +96,15 @@ for (const t of THEORY.filter((x) => !only.length || only.includes(x.id))) {
 for (const lesson of LESSONS.filter((l) => !only.length || only.includes(l.id))) {
   const lines = lessonLines(lesson);
   if (!lines.length) fail(`les ${lesson.id}: opening "${lesson.opening}" bestaat niet`);
-  for (const line of lines)
-    for (let i = 1; i <= line.length; i++)
-      if (!bookNote(lesson, line.slice(0, i))) fail(`les ${lesson.id}: geen uitleg bij ${line.slice(0, i).join(" ")}`);
+  // Uitleg per stelling (zoals de app hem zoekt): bij een transpositie mag de uitleg uit een andere lijn komen.
+  for (const line of lines) {
+    const c = new Chess();
+    for (let i = 0; i < line.length; i++) {
+      if (!bookNoteAt(lesson, c.fen(), line[i]))
+        fail(`les ${lesson.id}: geen uitleg bij ${line.slice(0, i + 1).join(" ")}`);
+      c.move(line[i]);
+    }
+  }
   for (const key of Object.keys(lesson.notes))
     if (!lines.some((line) => line.join(" ").startsWith(key) && line.slice(0, key.split(" ").length).join(" ") === key))
       fail(`les ${lesson.id}: notitie "${key}" hoort bij geen theorielijn`);

@@ -23,8 +23,8 @@ import { analyse, buildFacts } from "@/lib/client/analysis";
 import { CATEGORY_TEXT } from "@/lib/chess/patterns";
 import { uciLineToSan, uciToMove } from "@/lib/chess/uci";
 import { buildHints, type Hints } from "@/lib/training/hints";
-import { LESSON_MOVES, bookMovesAt, bookNoteAt } from "@/lib/training/lessons";
-import { OPENINGS, PLAN_MOVES, SURVIVE_MOVES, currentVariation } from "@/lib/training/drills";
+import { LESSON_MOVES, bookMovesAt, bookNoteAt, variationByPosition } from "@/lib/training/lessons";
+import { OPENINGS, PLAN_MOVES, SURVIVE_MOVES } from "@/lib/training/drills";
 import {
   lessonAfterOpponentPly,
   lessonAfterPlayerPly,
@@ -240,7 +240,8 @@ function CoachStrip({
   const freeIdea = live && help && state.idea?.at === game.plies.length ? state.idea.text : undefined;
   const drill = lesson.kind === "opening" ? OPENINGS.find((o) => o.id === lesson.opening) : undefined;
   const upto = focus ? focus.ply + 1 : played.length;
-  const variation = drill ? currentVariation(drill, played.slice(0, upto)) : null;
+  const fens = [game.plies[0]?.fenBefore ?? START_FEN, ...game.plies.slice(0, upto).map((p) => p.fenAfter)];
+  const variation = drill ? variationByPosition(drill, fens) : null;
   // Commentaar: bij een geselecteerde zet die zet; anders je laatste zet en het antwoord daarop.
   const lastOwn = [...game.plies].reverse().find((p) => p.color === game.playerColor);
   const notes = (
