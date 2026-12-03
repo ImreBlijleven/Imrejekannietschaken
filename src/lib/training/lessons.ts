@@ -178,6 +178,58 @@ export function bookNote(lesson: Lesson, played: string[]): string | undefined {
   return played.every((m, i) => theory.steps[i][0] === m) ? theory.steps[played.length - 1][1] : undefined;
 }
 
+/** Sleutel van een stelling zonder zetnummers: stukken, wie aan zet, rokade, en-passant. */
+export function positionKey(fen: string): string {
+  return fen.split(" ").slice(0, 4).join(" ");
+}
+
+interface BookEntry {
+  next: Map<string, { prefix: string[]; count: number }>; // theoriezet → zetten tot en met die zet, aantal lijnen
+}
+
+const bookCache = new Map<string, Map<string, BookEntry>>();
+
+/**
+ * Theorie per stelling (niet per zettenvolgorde), zodat een andere volgorde naar dezelfde stelling
+ * (transpositie) ook als theorie telt.
+ */
+function bookIndex(lesson: Lesson): Map<string, BookEntry> {
+  let index = bookCache.get(lesson.id);
+  if (index) return index;
+  index = new Map();
+  for (const line of lessonLines(lesson)) {
+    const c = new Chess();
+    for (let i = 0; i <= line.length; i++) {
+      const key = positionKey(c.fen());
+      const entry = index.get(key) ?? { next: new Map() };
+      index.set(key, entry);
+      if (i === line.length) break;
+      const san = c.move(line[i]).san;
+      const prev = entry.next.get(san);
+      entry.next.set(san, { prefix: prev?.prefix ?? line.slice(0, i + 1), count: (prev?.count ?? 0) + 1 });
+    }
+  }
+  bookCache.set(lesson.id, index);
+  return index;
+}
+
+/** Komt deze stelling in de theorie van de les voor (ook via een andere zettenvolgorde)? */
+export function inBook(lesson: Lesson, fen: string): boolean {
+  return bookIndex(lesson).has(positionKey(fen));
+}
+
+/** Theoriezetten in deze stelling, met het aantal lijnen waarin ze voorkomen. */
+export function bookMovesAt(lesson: Lesson, fen: string): { san: string; count: number }[] {
+  const entry = bookIndex(lesson).get(positionKey(fen));
+  return entry ? [...entry.next].map(([san, v]) => ({ san, count: v.count })) : [];
+}
+
+/** Uitleg bij theoriezet `san` in stelling `fen` (ook na een transpositie). */
+export function bookNoteAt(lesson: Lesson, fen: string, san: string): string | undefined {
+  const hit = bookIndex(lesson).get(positionKey(fen))?.next.get(san);
+  return hit ? bookNote(lesson, hit.prefix) : undefined;
+}
+
 /** Theoriezetten in deze stelling (leeg = buiten de theorie of de theorie is op). */
 export function lessonBookMoves(lesson: Lesson, played: string[]): string[] {
   return bookMoves(lessonLines(lesson), played);

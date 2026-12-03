@@ -11,17 +11,16 @@ import {
   ATTACK_AFTER,
   ATTACK_MAX,
   LESSON_MOVES,
-  bookNote,
-  lessonBookMoves,
+  bookMovesAt,
+  bookNoteAt,
+  inBook,
   lessonFor,
-  lessonLines,
   missionExpired,
   missionMet,
   type Lesson,
   type PlanStep,
 } from "../training/lessons";
-import { pickBookMove } from "../training/tree";
-import { PIECE_VALUE } from "../coach/describe";
+import { PIECE_VALUE, describeMove } from "../coach/describe";
 import { analyse } from "./analysis";
 
 export function lessonOf(g: GameRecord): Lesson | undefined {
@@ -30,34 +29,74 @@ export function lessonOf(g: GameRecord): Lesson | undefined {
 
 const sansOf = (plies: PlyRecord[]) => plies.map((p) => p.san);
 
-/** Theoriezet voor de tegenstander, zolang de partij nog in de theorie zit. */
-export function lessonBookReply(g: GameRecord): string | null {
+const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+const currentFen = (g: GameRecord) => g.plies.at(-1)?.fenAfter ?? g.startFen ?? START_FEN;
+
+/** "Nf3: paard van g1 naar f3, valt …" → "paard van g1 naar f3, valt …" */
+const what = (fen: string, san: string) => describeMove(fen, san).replace(/^[^:]+:\s*/, "");
+const addNote = (ply: PlyRecord, text: string) => (ply.note = [ply.note, text].filter(Boolean).join("\n"));
+
+/**
+ * Theoriezet voor de tegenstander, zolang de stelling in de theorie staat (ook na een andere zettenvolgorde).
+ * Elke lijn is even waarschijnlijk, dus een zet die in meer lijnen voorkomt wordt vaker gekozen.
+ */
+export function lessonBookReply(g: GameRecord, random = Math.random): string | null {
   const lesson = lessonOf(g);
   if (!lesson || g.lesson!.bookEnd !== undefined) return null;
-  return pickBookMove(lessonLines(lesson), sansOf(g.plies));
+  const options = bookMovesAt(lesson, currentFen(g));
+  const total = options.reduce((n, o) => n + o.count, 0);
+  let r = random() * total;
+  for (const o of options) if ((r -= o.count) < 0) return o.san;
+  return options.at(-1)?.san ?? null;
 }
 
-/** Is de theorie na deze zetten op? Dan markeren we het einde en geeft de coach het plan. */
-function closeBookIfDone(g: GameRecord, lesson: Lesson, ply: PlyRecord) {
-  if (g.lesson!.bookEnd !== undefined) return;
-  if (lessonBookMoves(lesson, sansOf(g.plies)).length === 0) {
-    g.lesson!.bookEnd = g.plies.length;
-    ply.note = [ply.note, lesson.plan].filter(Boolean).join("\n");
-    updateCurrentStep(g, lesson);
+/** De partij verlaat de theorie bij zet `index`. De eerste keer noemt de coach het plan. */
+function leaveBook(g: GameRecord, lesson: Lesson, ply: PlyRecord, index: number) {
+  const state = g.lesson!;
+  state.bookEnd = index;
+  if (!state.planShown) {
+    state.planShown = true;
+    addNote(ply, lesson.plan);
   }
+  updateCurrentStep(g, lesson);
+}
+
+/** Is de theorie in deze stelling op? Dan verder met het plan. */
+function closeBookIfDone(g: GameRecord, lesson: Lesson, ply: PlyRecord) {
+  if (g.lesson!.bookEnd === undefined && bookMovesAt(lesson, ply.fenAfter).length === 0)
+    leaveBook(g, lesson, ply, ply.ply + 1);
+}
+
+/** Buiten de theorie, maar deze stelling staat wel in de lesstof (transpositie)? Dan weer verder met de theorie. */
+function rejoinBook(g: GameRecord, lesson: Lesson, ply: PlyRecord): boolean {
+  const state = g.lesson!;
+  if (state.bookEnd === undefined || !bookMovesAt(lesson, ply.fenAfter).length) return false;
+  state.bookEnd = undefined;
+  addNote(ply, "Terug in de theorie: deze stelling staat ook in de lesstof, via een andere zettenvolgorde.");
+  return true;
 }
 
 /** Commentaar bij een zet van de tegenstander. */
 export function lessonAfterOpponentPly(g: GameRecord, ply: PlyRecord) {
   const lesson = lessonOf(g);
   if (!lesson) return;
-  if (g.lesson!.bookEnd !== undefined) {
-    lessonDropImpossibleSteps(g, ply); // bv. de tegenstander slaat het paard dat naar e5 moest
+  const state = g.lesson!;
+  if (state.bookEnd === undefined) {
+    const note = bookNoteAt(lesson, ply.fenBefore, ply.san);
+    if (note) ply.note = note;
+    else if (!inBook(lesson, ply.fenAfter)) {
+      // Kan alleen als de tegenstander zelf de theorie verlaat (niet in een les); dan gewoon uitleggen.
+      ply.note = `${what(ply.fenBefore, ply.san)}.`;
+      leaveBook(g, lesson, ply, ply.ply);
+      return;
+    }
+    closeBookIfDone(g, lesson, ply);
     return;
   }
-  const note = bookNote(lesson, sansOf(g.plies.slice(0, ply.ply + 1)));
-  if (note) ply.note = note;
-  closeBookIfDone(g, lesson, ply);
+  if (rejoinBook(g, lesson, ply)) return;
+  // Buiten de theorie: zeg wat de zet doet (vaste regels, geen taalmodel).
+  ply.note = `${what(ply.fenBefore, ply.san).replace(/^./, (c) => c.toUpperCase())}.`;
+  lessonDropImpossibleSteps(g, ply); // bv. de tegenstander slaat het paard dat naar e5 moest
 }
 
 /**
@@ -69,26 +108,30 @@ export function lessonAfterPlayerPly(g: GameRecord, ply: PlyRecord): { deviated:
   if (!lesson) return { deviated: false };
   const state = g.lesson!;
   let deviated = false;
+  const good = ply.label === "beste" || ply.label === "goed";
   if (state.bookEnd === undefined) {
-    const before = sansOf(g.plies.slice(0, ply.ply));
-    const book = lessonBookMoves(lesson, before);
+    const book = bookMovesAt(lesson, ply.fenBefore).map((b) => b.san);
     if (book.includes(ply.san)) {
-      ply.note = bookNote(lesson, [...before, ply.san]) ?? "Theorie.";
-    } else if (book.length) {
-      state.bookEnd = ply.ply;
-      state.slipAt = [...new Set([...(state.slipAt ?? []), ply.ply])];
-      updateCurrentStep(g, lesson);
+      ply.note = bookNoteAt(lesson, ply.fenBefore, ply.san) ?? "Theorie.";
+      closeBookIfDone(g, lesson, ply);
+    } else if (inBook(lesson, ply.fenAfter)) {
+      // Andere zettenvolgorde naar een stelling uit de lesstof: geen afwijking.
+      ply.note = "Andere zettenvolgorde, zelfde theorie: deze stelling staat ook in de lesstof.";
+      closeBookIfDone(g, lesson, ply);
+    } else {
       const usual = book[0];
-      const why = bookNote(lesson, [...before, usual]);
+      const why = usual ? bookNoteAt(lesson, ply.fenBefore, usual) : undefined;
       // Een goede zet buiten de lesstof is geen fout: dan geen pauze, wel de gebruikelijke zet erbij.
-      const good = ply.label === "beste" || ply.label === "goed";
       deviated = !good;
-      ply.note = [
-        `${good ? "Buiten de lesstof, maar volgens Stockfish ook goed." : "Je verlaat de theorie."} In deze les is ${book.join(" of ")} gebruikelijk.${why ? ` ${usual}: ${why}` : ""}`,
-        lesson.plan,
-      ].join("\n");
+      if (!good) state.slipAt = [...new Set([...(state.slipAt ?? []), ply.ply])];
+      ply.note = `${good ? "Buiten de lesstof, maar volgens Stockfish ook goed." : "Je verlaat de theorie."}${
+        usual ? ` In deze les is ${book.join(" of ")} gebruikelijk.${why ? ` ${usual}: ${why}` : ""}` : ""
+      }`;
+      leaveBook(g, lesson, ply, ply.ply);
     }
-    closeBookIfDone(g, lesson, ply);
+  } else if (!rejoinBook(g, lesson, ply) && !good && ply.bestSan) {
+    // Buiten de theorie: bij een zwakke zet zegt de coach wat beter was en waarom.
+    ply.note = `Beter was ${ply.bestSan}: ${what(ply.fenBefore, ply.bestSan)}.`;
   }
 
   // Missies: gehaald, of termijn voorbij.

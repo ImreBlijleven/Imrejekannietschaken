@@ -80,6 +80,8 @@ export interface LessonState {
   endWin?: number; // winstkans (%) aan het eind van de les
   slipAt?: number[]; // zetten waarmee je de theorie verliet (blijft na terugnemen staan)
   recorded?: boolean; // voortgang (sterren) al bijgewerkt
+  planShown?: boolean; // de coach heeft het plan al genoemd
+  idea?: { at: number; text: string }; // buiten de theorie: idee voor je volgende zet (met hulp)
   step?: number; // aanval: index van de huidige planstap
   skipped?: string[]; // aanval: overgeslagen stappen
   allDoneAt?: number; // aanval: index van de zet waarmee de laatste stap gezet werd

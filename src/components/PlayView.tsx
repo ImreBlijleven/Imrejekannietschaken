@@ -23,7 +23,7 @@ import { analyse, buildFacts } from "@/lib/client/analysis";
 import { CATEGORY_TEXT } from "@/lib/chess/patterns";
 import { uciLineToSan, uciToMove } from "@/lib/chess/uci";
 import { buildHints, type Hints } from "@/lib/training/hints";
-import { LESSON_MOVES, bookNote, lessonBookMoves } from "@/lib/training/lessons";
+import { LESSON_MOVES, bookMovesAt, bookNoteAt } from "@/lib/training/lessons";
 import { OPENINGS, PLAN_MOVES, SURVIVE_MOVES, currentVariation } from "@/lib/training/drills";
 import {
   lessonAfterOpponentPly,
@@ -233,8 +233,11 @@ function CoachStrip({
   const step = lesson.steps && state.step !== undefined ? lesson.steps[state.step] : undefined;
   const status = state.stepStatus?.at === game.plies.length ? state.stepStatus : undefined;
   const played = game.plies.map((p) => p.san);
-  const nextBook = live && help && state.bookEnd === undefined ? lessonBookMoves(lesson, played) : [];
-  const nextIdea = nextBook.length ? bookNote(lesson, [...played, nextBook[0]]) : undefined;
+  const fenNow = game.plies.at(-1)?.fenAfter ?? game.startFen ?? START_FEN;
+  const nextBook = live && help && state.bookEnd === undefined ? bookMovesAt(lesson, fenNow) : [];
+  const nextIdea = nextBook.length ? bookNoteAt(lesson, fenNow, nextBook[0].san) : undefined;
+  // Buiten de theorie: idee voor je volgende zet (vaste regels op basis van de beste zet van Stockfish).
+  const freeIdea = live && help && state.idea?.at === game.plies.length ? state.idea.text : undefined;
   const drill = lesson.kind === "opening" ? OPENINGS.find((o) => o.id === lesson.opening) : undefined;
   const upto = focus ? focus.ply + 1 : played.length;
   const variation = drill ? currentVariation(drill, played.slice(0, upto)) : null;
@@ -277,6 +280,7 @@ function CoachStrip({
     more = (
       <>
         <p className="text-pretty">{step.why}</p>
+        {freeIdea && <p className="text-pretty">Idee: {freeIdea}</p>}
         {notes.map((p) => (
           <p key={p.ply} className="text-pretty text-[var(--muted)]">
             <span className="san mr-1.5 font-semibold">{plyName(p)}</span>
@@ -291,12 +295,12 @@ function CoachStrip({
         </button>
       </>
     );
-  } else if (live && !focus && nextIdea) {
+  } else if (live && !focus && (nextIdea || freeIdea)) {
     const last = notes.at(-1);
     body = (
       <p className="text-pretty">
-        <span className="font-semibold">Jouw zet: </span>
-        {nextIdea}
+        <span className="font-semibold">{nextIdea ? "Jouw zet: " : "Idee: "}</span>
+        {nextIdea ?? freeIdea}
       </p>
     );
     if (last)
@@ -435,6 +439,12 @@ export function PlayView() {
       ply.evalAfter = res.lines[0]?.score ?? { cp: 0 };
       if (g.mode === "training") {
         lessonReadyMissions(g, ply.fenAfter, res);
+        // Buiten de theorie: een idee voor je volgende zet, zoals de eerste hint (niet de zet zelf).
+        if (g.lesson && g.lesson.bookEnd !== undefined && res.bestMove && g.status === "bezig") {
+          const san = uciLineToSan(ply.fenAfter, [res.bestMove], 1)[0];
+          if (san)
+            g.lesson.idea = { at: g.plies.length, text: buildHints(ply.fenAfter, san, res.lines[0]?.score).idea };
+        }
         setBusy("computer");
         await lessonStepStatus(g); // vooraf: kan de volgende planstap?
       }

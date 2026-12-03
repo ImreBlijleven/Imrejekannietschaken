@@ -23,8 +23,12 @@ je vaak maakt.
   theorie loopt speelt de tegenstander theorie met wisselende varianten, en legt de coach elke zet uit, vooraf het
   idee van jouw volgende zet ("Jouw zet: …") en achteraf de zet van de tegenstander. Boven het bord staat de naam van
   de variant. Verlaat je de theorie, dan zegt de coach wat gebruikelijk is; met *Begeleid* pauzeert de partij als je
-  zet niet goed is (terugnemen kan). Daarna noemt de coach het plan en speel je nog 12 zetten; geslaagd als je dan niet
-  duidelijk slechter staat. Theorie volgen zonder af te wijken geeft sterren.
+  zet niet goed is (terugnemen kan). De theorie wordt herkend aan de **stelling**, niet aan de zettenvolgorde: een
+  andere volgorde naar dezelfde stelling telt als theorie, en kom je later via een transpositie terug in de lesstof,
+  dan gaat de coach verder met de theorie. Buiten de theorie blijft de coach meepraten: wat de zet van de tegenstander
+  doet, bij een zwakke zet wat beter was, en (met *Begeleid*) vooraf een idee voor je volgende zet ("Hoe kun je druk
+  zetten op b5?"). Daarna speel je nog 12 zetten; geslaagd als je dan niet duidelijk slechter staat. Theorie volgen
+  zonder zwakke afwijking geeft sterren.
   Daarnaast eindspelsituaties met een doel: mat zetten, promoveren of **remise houden** (geslaagd bij remise of na
   30 overleefde zetten tegen Stockfish op volle sterkte), o.a. Lucena, Philidor, oppositie en mat met twee lopers.
 - **Train 10 minuten**: een dagelijkse mix van herkansingen, herhalingen en nieuwe puzzels in je zwakke thema's,
