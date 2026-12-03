@@ -24,13 +24,15 @@ import { CATEGORY_TEXT } from "@/lib/chess/patterns";
 import { uciLineToSan, uciToMove } from "@/lib/chess/uci";
 import { buildHints, type Hints } from "@/lib/training/hints";
 import { PLAN_MOVES, SURVIVE_MOVES } from "@/lib/training/drills";
-import { LESSON_MOVES } from "@/lib/training/lessons";
+import { LESSON_MOVES, bookNote, lessonBookMoves } from "@/lib/training/lessons";
 import {
   lessonAfterOpponentPly,
   lessonAfterPlayerPly,
   lessonBookReply,
   lessonOf,
   lessonReadyMissions,
+  lessonSkipStep,
+  lessonStepStatus,
   lessonReplay,
 } from "@/lib/client/lesson-flow";
 import { CoachChat } from "./CoachChat";
@@ -208,9 +210,26 @@ function Summary({
 
 /* ───────────────────────── Les-partij: coach en missies ───────────────────────── */
 
-function LessonPanel({ game, focus }: { game: GameRecord; focus: PlyRecord | null }) {
+function LessonPanel({
+  game,
+  focus,
+  live,
+  onSkip,
+}: {
+  game: GameRecord;
+  focus: PlyRecord | null;
+  live: boolean; // jij aan zet in de lopende partij
+  onSkip: () => void;
+}) {
   const lesson = lessonOf(game)!;
   const state = game.lesson!;
+  const help = game.mode === "training";
+  const step = lesson.steps && state.step !== undefined ? lesson.steps[state.step] : undefined;
+  const status = state.stepStatus?.at === game.plies.length ? state.stepStatus : undefined;
+  // Vooraf, in de theorie: wat is het idee van je volgende theoriezet?
+  const played = game.plies.map((p) => p.san);
+  const nextBook = live && help && state.bookEnd === undefined ? lessonBookMoves(lesson, played) : [];
+  const nextIdea = nextBook.length ? bookNote(lesson, [...played, nextBook[0]]) : undefined;
   // Commentaar: bij een geselecteerde zet die zet; anders je laatste zet en het antwoord daarop.
   const lastOwn = [...game.plies].reverse().find((p) => p.color === game.playerColor);
   const shown = focus ? [focus] : game.plies.filter((p) => p.note && (lastOwn ? p.ply >= lastOwn.ply : true)).slice(-2);
@@ -230,6 +249,68 @@ function LessonPanel({ game, focus }: { game: GameRecord; focus: PlyRecord | nul
             </div>
           ))}
         </div>
+      )}
+      {nextIdea && (
+        <p className="text-pretty text-[15px] leading-relaxed">
+          <span className="font-semibold">Jouw zet: </span>
+          {nextIdea}
+        </p>
+      )}
+      {live && step && (
+        <div className="space-y-1.5 border-l-2 border-[var(--accent)] pl-3" aria-live="polite">
+          <p className="text-sm text-[var(--muted)]">
+            Stap {state.step! + 1} van {lesson.steps!.length}
+          </p>
+          <p className="text-lg font-semibold">{step.text}</p>
+          <p className="text-pretty text-[15px] leading-relaxed">{step.why}</p>
+          {help && status && (
+            <p className="text-pretty text-sm">
+              {status.state === "kan" ? (
+                <span className="font-medium text-good">Kan nu.</span>
+              ) : status.state === "nog-niet" ? (
+                <>
+                  <span className="font-medium text-mistake">Nog niet. </span>
+                  {status.reason} Zoek eerst een voorbereidende zet.
+                </>
+              ) : (
+                <>
+                  <span className="font-medium text-[var(--muted)]">Nog niet bereikbaar in één zet. </span>
+                  {status.reason ?? "Maak eerst de weg vrij."}
+                </>
+              )}
+            </p>
+          )}
+          <button
+            onClick={onSkip}
+            className="min-h-11 text-sm text-[var(--muted)] underline-offset-2 hover:text-[var(--fg)] hover:underline"
+          >
+            Past niet meer? Sla deze stap over
+          </button>
+        </div>
+      )}
+      {lesson.steps && (
+        <ol className="space-y-1.5" aria-label="Plan">
+          {lesson.steps.map((st, i) => {
+            const done = state.done.includes(st.id);
+            const missed = state.skipped?.includes(st.id) || state.failed.includes(st.id);
+            const current = state.step === i && game.status === "bezig";
+            return (
+              <li key={st.id} className={`flex items-start gap-2 text-sm ${current ? "font-semibold" : ""}`}>
+                {done ? (
+                  <Check className="mt-0.5 size-4 shrink-0 text-good" aria-label="Gezet" />
+                ) : missed ? (
+                  <X className="mt-0.5 size-4 shrink-0 text-[var(--muted)]" aria-label="Niet gezet" />
+                ) : (
+                  <Circle
+                    className={`mt-0.5 size-4 shrink-0 ${current ? "fill-[var(--accent)] text-[var(--accent)]" : "text-[var(--muted)]"}`}
+                    aria-label={current ? "Huidige stap" : "Nog te doen"}
+                  />
+                )}
+                <span className={`min-w-0 flex-1 ${missed ? "text-[var(--muted)] line-through" : ""}`}>{st.text}</span>
+              </li>
+            );
+          })}
+        </ol>
       )}
       <ul className="space-y-1.5" aria-label="Missies">
         {lesson.missions.map((m) => {
@@ -306,7 +387,11 @@ export function PlayView() {
       lessonAfterOpponentPly(g, ply);
       const res = await analyse(ply.fenAfter, 3); // ook de 'voor'-analyse van de volgende spelerszet
       ply.evalAfter = res.lines[0]?.score ?? { cp: 0 };
-      if (g.mode === "training") lessonReadyMissions(g, ply.fenAfter, res);
+      if (g.mode === "training") {
+        lessonReadyMissions(g, ply.fenAfter, res);
+        setBusy("computer");
+        await lessonStepStatus(g); // vooraf: kan de volgende planstap?
+      }
     }
     finishIfOver(g);
     setBusy("");
@@ -376,6 +461,10 @@ export function PlayView() {
     const last = g.plies.at(-1);
     if (last && last.color === g.playerColor && !last.label && !last.book) await afterPlayerMove(last);
     else await runOpponent();
+    if (g.mode === "training" && g.lesson && g.lesson.stepStatus?.at !== g.plies.length) {
+      await lessonStepStatus(g);
+      await commit();
+    }
   }
 
   // Vanuit Oefenen: /?hervat=<id> opent die partij direct.
@@ -454,6 +543,19 @@ export function PlayView() {
     await commit();
   }
 
+  async function skipStep() {
+    const g = gameRef.current;
+    if (!g || busy) return;
+    lessonSkipStep(g);
+    await commit();
+    if (g.mode === "training") {
+      setBusy("beoordelen");
+      await lessonStepStatus(g);
+      setBusy("");
+      await commit();
+    }
+  }
+
   async function continueGame() {
     setWaitForContinue(false);
     await runOpponent();
@@ -524,6 +626,7 @@ export function PlayView() {
   if (!game) return <Setup onStart={start} ongoing={ongoing} onResume={resume} />;
 
   const finished = game.status === "afgelopen";
+  const lesson = lessonOf(game);
   const reviewing = selected !== null;
   const showLabels = game.mode === "training" || finished;
   const lastPlayerPly = [...game.plies].reverse().find((p) => p.color === game.playerColor) ?? null;
@@ -560,6 +663,23 @@ export function PlayView() {
     Object.assign(squareStyles, marks.squareStyles);
     arrows.push(...marks.arrows);
   }
+  // Aanval: doelveld van de huidige planstap, en met hulp de pijl van de zet die de stap zet.
+  const lessonStep = lesson?.steps && game.lesson!.step !== undefined ? lesson.steps[game.lesson!.step] : undefined;
+  if (canInteract && lessonStep) {
+    for (const sq of lessonStep.target) squareStyles[sq] = { boxShadow: "inset 0 0 0 4px rgba(217, 119, 6, 0.85)" };
+    const st = game.lesson!.stepStatus;
+    if (game.mode === "training" && st?.at === game.plies.length && st.from && st.to)
+      arrows.push({
+        startSquare: st.from,
+        endSquare: st.to,
+        color:
+          st.state === "kan"
+            ? "rgba(4, 120, 87, 0.85)"
+            : st.state === "nog-niet"
+              ? "rgba(185, 28, 28, 0.7)"
+              : "rgba(217, 119, 6, 0.85)",
+      });
+  }
   arrows.push(...draw.arrows);
   Object.assign(squareStyles, draw.squareStyles);
   if (selection) {
@@ -572,7 +692,6 @@ export function PlayView() {
   }
 
   // Doel van een oefensituatie, kort achter de status.
-  const lesson = lessonOf(game);
   const lessonOwn =
     game.lesson?.bookEnd !== undefined
       ? game.plies.filter((p) => p.ply >= game.lesson!.bookEnd! && p.color === game.playerColor).length
@@ -580,7 +699,11 @@ export function PlayView() {
   const goalText = lesson
     ? game.lesson!.bookEnd === undefined
       ? " · theorie"
-      : ` · nog ${Math.max(0, LESSON_MOVES - lessonOwn)} zetten`
+      : lesson.steps
+        ? game.lesson!.step !== undefined
+          ? ` · stap ${game.lesson!.step + 1} van ${lesson.steps.length}`
+          : " · val aan"
+        : ` · nog ${Math.max(0, LESSON_MOVES - lessonOwn)} zetten`
     : game.goal === "plan"
       ? ` · nog ${Math.max(0, PLAN_MOVES - survivedMoves(game))} zetten`
       : game.goal === "remise"
@@ -738,7 +861,7 @@ export function PlayView() {
 
         {hintActive && <HintText hints={hint.hints} level={hintLevel} />}
 
-        {lesson && <LessonPanel game={game} focus={focusPly} />}
+        {lesson && <LessonPanel game={game} focus={focusPly} live={canInteract} onSkip={skipStep} />}
 
         {/* Telefoon: beoordeling direct onder het bord, met de pauzeknoppen erin. */}
         {showLabels && feedbackPly?.label && <div className="lg:hidden">{feedback}</div>}

@@ -18,7 +18,7 @@ export function LessonIntro({ id }: { id: string }) {
   const [elo, setElo] = useStoredElo();
   const [mode, setMode] = useState<GameMode>("training");
   const [starting, setStarting] = useState(false);
-  const theory = theoryFor({ opening: lesson.opening });
+  const theory = theoryFor({ lesson: lesson.id }) ?? theoryFor({ opening: lesson.opening });
   const back = () => (window.history.length > 1 ? router.back() : router.push("/oefenen"));
   useKeyShortcuts((key) => (key === "Escape" ? (back(), true) : false));
 
@@ -40,28 +40,51 @@ export function LessonIntro({ id }: { id: string }) {
           <ArrowLeft className="size-5" aria-hidden />
         </IconButton>
         <div className="min-w-0">
-          <p className="text-sm text-[var(--muted)]">Les-partij · met {lesson.side === "w" ? "wit" : "zwart"}</p>
+          <p className="text-sm text-[var(--muted)]">
+            {lesson.steps ? "Aanval" : "Les-partij"} · met {lesson.side === "w" ? "wit" : "zwart"}
+          </p>
           <h1 className="truncate text-2xl font-bold tracking-tight">{lesson.title}</h1>
         </div>
       </div>
 
       <p className="text-pretty text-[15px] leading-relaxed">{lesson.intro}</p>
 
-      <section aria-label="Missies" className="space-y-2">
-        <h2 className="text-sm text-[var(--muted)]">Missies</h2>
-        <ul className="space-y-3">
-          {lesson.missions.map((m) => (
-            <li key={m.id}>
-              <p className="font-medium">{m.text}</p>
-              <p className="text-pretty text-sm text-[var(--muted)]">{m.why}</p>
-            </li>
-          ))}
-        </ul>
-        <p className="text-sm text-[var(--muted)]">
-          Na de theorie speel je nog {LESSON_MOVES} zetten. Geslaagd als je alle missies haalt en dan niet duidelijk
-          slechter staat.
-        </p>
-      </section>
+      {lesson.steps ? (
+        <section aria-label="Plan" className="space-y-2">
+          <h2 className="text-sm text-[var(--muted)]">Het plan</h2>
+          <ol className="space-y-3">
+            {lesson.steps.map((st, i) => (
+              <li key={st.id} className="flex gap-3">
+                <span className="num w-5 shrink-0 font-semibold text-[var(--muted)]">{i + 1}</span>
+                <span>
+                  <span className="block font-medium">{st.text}</span>
+                  <span className="block text-pretty text-sm text-[var(--muted)]">{st.why}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="text-sm text-[var(--muted)]">
+            Vóór elke zet zie je welke stap aan de beurt is. Met Begeleid rekent de coach vooraf na of die stap nu kan.
+            Geslaagd als je alle stappen zet en daarna niet slechter staat.
+          </p>
+        </section>
+      ) : (
+        <section aria-label="Missies" className="space-y-2">
+          <h2 className="text-sm text-[var(--muted)]">Missies</h2>
+          <ul className="space-y-3">
+            {lesson.missions.map((m) => (
+              <li key={m.id}>
+                <p className="font-medium">{m.text}</p>
+                <p className="text-pretty text-sm text-[var(--muted)]">{m.why}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-[var(--muted)]">
+            Na de theorie speel je nog {LESSON_MOVES} zetten. Geslaagd als je alle missies haalt en dan niet duidelijk
+            slechter staat.
+          </p>
+        </section>
+      )}
 
       <EloPicker elo={elo} onChange={setElo} />
 
@@ -77,7 +100,7 @@ export function LessonIntro({ id }: { id: string }) {
         />
         <p className="text-sm text-[var(--muted)]">
           {mode === "training"
-            ? "Hints, terugnemen, en de coach pauzeert als je de theorie verlaat of een fout maakt."
+            ? "Hints, terugnemen, de coach rekent vooraf mee en pauzeert als je de theorie verlaat of een fout maakt."
             : "Alleen het commentaar van de coach; geen hints en geen terugnemen."}
         </p>
       </div>
@@ -91,7 +114,8 @@ export function LessonIntro({ id }: { id: string }) {
           href={`/oefenen/theorie/${theory}`}
           className="flex min-h-12 items-center justify-center gap-2 text-sm text-[var(--muted)] hover:text-[var(--fg)]"
         >
-          <BookOpen className="size-4" aria-hidden /> Eerst de theorie lezen
+          <BookOpen className="size-4" aria-hidden />{" "}
+          {lesson.steps ? "Bekijk het plan op het bord" : "Eerst de theorie lezen"}
         </Link>
       )}
     </div>

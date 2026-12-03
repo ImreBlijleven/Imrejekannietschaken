@@ -531,24 +531,29 @@ export function TrainingView() {
         </li>
       </ul>
 
-      <section className="space-y-2" aria-label="Les-partijen">
-        <h2 className="text-sm text-[var(--muted)]">Les-partijen</h2>
-        <ul className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
-          {LESSONS.map((l) => (
-            <li key={l.id}>
-              <Link href={`/oefenen/les/${l.id}`} className={row}>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-medium">{l.title}</span>
-                  <span className="block truncate text-sm text-[var(--muted)]">
-                    Met {l.side === "w" ? "wit" : "zwart"} · speel een partij, de coach kijkt mee
+      {(["aanval", "missies"] as const).map((kind) => (
+        <section key={kind} className="space-y-2" aria-label={kind === "aanval" ? "Aanvallen" : "Les-partijen"}>
+          <h2 className="text-sm text-[var(--muted)]">{kind === "aanval" ? "Aanvallen" : "Les-partijen"}</h2>
+          <ul className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
+            {LESSONS.filter((l) => (l.kind ?? "missies") === kind).map((l) => (
+              <li key={l.id}>
+                <Link href={`/oefenen/les/${l.id}`} className={row}>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">{l.title}</span>
+                    <span className="block truncate text-sm text-[var(--muted)]">
+                      Met {l.side === "w" ? "wit" : "zwart"} ·{" "}
+                      {kind === "aanval"
+                        ? "stap voor stap, de coach rekent mee"
+                        : "speel een partij, de coach kijkt mee"}
+                    </span>
                   </span>
-                </span>
-                <ChevronRight className="size-4 shrink-0 text-[var(--muted)]" aria-hidden />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+                  <ChevronRight className="size-4 shrink-0 text-[var(--muted)]" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
 
       <section className="space-y-2" aria-label="Tactiek">
         <h2 className="flex items-baseline justify-between text-sm text-[var(--muted)]">

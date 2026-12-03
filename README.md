@@ -46,6 +46,13 @@ je vaak maakt.
   Daarna noemt de coach het plan en speel je nog 12 zetten met missies (ontwikkelen, rokeren, toren op de c-lijn),
   die met vaste regels op het bord worden gecontroleerd. Geslaagd als alle missies gehaald zijn en je niet duidelijk
   slechter staat (winstkans ≥ 40%).
+- **Aanval oefenen** (nu: Pillsbury-aanval): je speelt de opening met de coach naar de juiste structuur, daarna
+  leidt de coach je **vooraf** door het plan (Bd3, rokeren, Ne5, f4, Qf3, Qh3). Vóór elke zet zie je de huidige
+  stap met uitleg, het doelveld op het bord, en met *Begeleid* rekent Stockfish vooraf na of de stap nu kan:
+  *kan nu*, *nog niet* (met wat de tegenstander dan doet: materiaal of alleen een slechtere stelling), of *nog niet
+  bereikbaar* (met een route in twee zetten). Stappen die niet meer kunnen (stuk geruild) vervallen; je kunt een
+  stap ook zelf overslaan. Geslaagd als alle stappen gezet zijn en je daarna niet slechter staat (≥ 55%).
+  Het hele plan staat ook als modellijn op een theoriepagina.
 - **Backup**: export/import als JSON-bestand.
 
 ## Hoe de coach eerlijk blijft

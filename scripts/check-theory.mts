@@ -6,7 +6,7 @@ import { Chess } from "chess.js";
 import { createNodeEngine } from "./node-engine.mts";
 import { THEORY, type TheoryMarks } from "../src/lib/training/theory";
 import { OPENINGS, POSITIONS } from "../src/lib/training/drills";
-import { LESSONS, bookNote, lessonLines } from "../src/lib/training/lessons";
+import { LESSONS, bookNote, lessonLines, missionMet } from "../src/lib/training/lessons";
 import { classify, winPercent } from "../src/lib/chess/evaluation";
 
 await new Promise((r) => setTimeout(r, 500));
@@ -30,6 +30,25 @@ for (const t of THEORY.filter((x) => !only.length || only.includes(x.id))) {
     fail(`${t.id}: oefening "${t.practice.position}" bestaat niet`);
   if ("theme" in t.practice && !themes.includes(t.practice.theme))
     fail(`${t.id}: thema "${t.practice.theme}" niet in puzzles.json`);
+  if ("lesson" in t.practice && !LESSONS.some((l) => "lesson" in t.practice && l.id === t.practice.lesson))
+    fail(`${t.id}: les "${t.practice.lesson}" bestaat niet`);
+  if ("lesson" in t.practice) {
+    // Aanvalspagina: de modellijn volgt de theorie van de les en zet daarna elke planstap.
+    const lesson = LESSONS.find((l) => "lesson" in t.practice && l.id === t.practice.lesson);
+    const book = lesson ? lessonLines(lesson)[0] : [];
+    const sans = t.steps.map((x) => x.san);
+    if (lesson && sans.slice(0, book.length).join(" ") !== book.join(" "))
+      fail(`${t.id}: modellijn begint niet met de theorie van de les`);
+    const c = new Chess(t.fen);
+    const met = new Set<string>();
+    for (const [i, san] of sans.entries()) {
+      c.move(san);
+      for (const st of lesson?.steps ?? [])
+        if (i >= book.length && missionMet(st, c.fen(), t.side, sans.slice(0, i + 1))) met.add(st.id);
+    }
+    for (const st of lesson?.steps ?? [])
+      if (!met.has(st.id)) fail(`${t.id}: planstap "${st.text}" komt niet voor in de modellijn`);
+  }
   if ("opening" in t.practice) {
     const drill = OPENINGS.find((o) => "opening" in t.practice && o.id === t.practice.opening);
     if (!drill) fail(`${t.id}: opening "${t.practice.opening}" bestaat niet`);
@@ -83,6 +102,11 @@ for (const lesson of LESSONS.filter((l) => !only.length || only.includes(l.id)))
   for (const key of Object.keys(lesson.notes))
     if (!lines.some((line) => line.join(" ").startsWith(key) && line.slice(0, key.split(" ").length).join(" ") === key))
       fail(`les ${lesson.id}: notitie "${key}" hoort bij geen theorielijn`);
+  for (const st of lesson.steps ?? []) {
+    for (const sq of st.target) if (!SQ.test(sq)) fail(`les ${lesson.id}: ongeldig doelveld ${sq}`);
+    if (st.check.kind === "stuk-op")
+      for (const sq of st.check.squares) if (!SQ.test(sq)) fail(`les ${lesson.id}: ongeldig veld ${sq}`);
+  }
   for (const m of lesson.missions) {
     if (m.check.kind === "toren-op-lijn" && !/^[a-h]$/.test(m.check.file)) fail(`les ${lesson.id}: ongeldige lijn`);
     if (m.check.kind === "pion-op" && !SQ.test(m.check.square)) fail(`les ${lesson.id}: ongeldig veld`);

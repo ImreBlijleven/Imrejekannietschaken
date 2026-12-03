@@ -96,6 +96,10 @@ export function TheoryView({ page }: { page: TheoryPage }) {
   for (const sq of marks.squares ?? []) squareStyles[sq] = { boxShadow: "inset 0 0 0 4px rgba(217, 119, 6, 0.85)" };
 
   async function practice(side = page.side) {
+    if ("lesson" in page.practice) {
+      router.push(`/oefenen/les/${page.practice.lesson}`);
+      return;
+    }
     if ("opening" in page.practice) {
       router.push(`/oefenen/openingen/${page.practice.opening}/${side === "w" ? "wit" : "zwart"}`);
       return;
@@ -125,7 +129,14 @@ export function TheoryView({ page }: { page: TheoryPage }) {
           </IconButton>
           <div className="min-w-0">
             <p className="text-sm text-[var(--muted)]">
-              Theorie · {page.section === "eindspel" ? "Eindspel" : page.section === "opening" ? "Opening" : "Tactiek"}
+              Theorie ·{" "}
+              {page.section === "eindspel"
+                ? "Eindspel"
+                : page.section === "opening"
+                  ? "Opening"
+                  : page.section === "aanval"
+                    ? "Aanval"
+                    : "Tactiek"}
             </p>
             <h1 className="truncate text-lg font-semibold">{page.title}</h1>
           </div>
@@ -277,7 +288,8 @@ export function TheoryView({ page }: { page: TheoryPage }) {
             href={`/oefenen/les/${l.id}`}
             className="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--on-accent)] sm:min-h-11"
           >
-            Les-partij met coach <ChevronRight className="size-4" aria-hidden />
+            {l.steps ? `Oefen de ${l.title.toLowerCase()}` : "Les-partij met coach"}{" "}
+            <ChevronRight className="size-4" aria-hidden />
           </Link>
         ))}
         {drill ? (

@@ -10,7 +10,7 @@ import { newId, now } from "../db/repository";
 import { SCHEMA_VERSION, type GameMode, type GameRecord, type PlyRecord } from "../db/types";
 import { analyse } from "./analysis";
 import { PLAN_MAX_DROP, PLAN_MOVES, SURVIVE_MOVES } from "../training/drills";
-import { lessonFinished } from "./lesson-flow";
+import { lessonFinished, lessonOf } from "./lesson-flow";
 import { LESSON_MIN_WIN } from "../training/lessons";
 
 // Stockfish ondersteunt UCI_Elo van 1320 t/m 3190 (UCI-optie "UCI_Elo").
@@ -209,7 +209,8 @@ export function finishIfOver(game: GameRecord): boolean {
       // Geslaagd: alle missies gehaald én de stelling is aan het eind niet duidelijk slechter.
       const pct = winPercent(game.plies.at(-1)!.evalAfter, game.playerColor);
       game.lesson!.endWin = Math.round(pct);
-      game.endReason = game.lesson!.failed.length === 0 && pct >= LESSON_MIN_WIN ? "doel" : "mislukt";
+      const minWin = lessonOf(game)?.minWin ?? LESSON_MIN_WIN;
+      game.endReason = game.lesson!.failed.length === 0 && pct >= minWin ? "doel" : "mislukt";
       finalize(game);
       return true;
     }
@@ -269,9 +270,13 @@ export function resultText(game: GameRecord): string {
   if (game.lesson && (game.endReason === "doel" || game.endReason === "mislukt")) {
     const done = game.lesson.done.length;
     const total = done + game.lesson.failed.length;
-    if (game.endReason === "doel") return "Les geslaagd";
-    if (done === total && (game.lesson.endWin ?? 100) < LESSON_MIN_WIN) return "Les afgerond · stelling te slecht";
-    return `Les afgerond · ${done} van ${total} missies`;
+    const lesson = lessonOf(game);
+    const attack = !!lesson?.steps;
+    const word = attack ? "Aanval" : "Les";
+    if (game.endReason === "doel") return `${word} geslaagd`;
+    if (done === total && (game.lesson.endWin ?? 100) < (lesson?.minWin ?? LESSON_MIN_WIN))
+      return `${word} afgerond · stelling te slecht`;
+    return `${word} afgerond · ${done} van ${total} ${attack ? "stappen" : "missies"}`;
   }
   if (game.endReason === "doel")
     return game.goal === "remise" ? "Remise gehouden" : game.goal === "plan" ? "Plan geslaagd" : "Doel bereikt";

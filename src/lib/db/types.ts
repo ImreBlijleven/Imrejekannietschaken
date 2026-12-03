@@ -60,6 +60,16 @@ export interface GameRecord extends SyncFields {
   lesson?: LessonState; // les-partij met coach
 }
 
+/** Vooraf berekend: kan de huidige planstap nu, en zo nee waarom niet. */
+export interface StepStatus {
+  at: number; // aantal zetten in de partij waarvoor dit berekend is
+  state: "kan" | "nog-niet" | "onbereikbaar";
+  move?: string; // de zet die de stap zet (SAN)
+  from?: string;
+  to?: string;
+  reason?: string; // bij "nog-niet": wat de tegenstander dan doet
+}
+
 /** Voortgang van een les-partij. */
 export interface LessonState {
   id: string;
@@ -68,6 +78,10 @@ export interface LessonState {
   bookEnd?: number; // index van de eerste zet buiten de theorie
   ready?: string[]; // missies die nu met een goede zet te halen zijn (alleen met hulp)
   endWin?: number; // winstkans (%) aan het eind van de les
+  step?: number; // aanval: index van de huidige planstap
+  skipped?: string[]; // aanval: overgeslagen stappen
+  allDoneAt?: number; // aanval: index van de zet waarmee de laatste stap gezet werd
+  stepStatus?: StepStatus; // aanval: kan de huidige stap nu? (vooraf berekend met Stockfish)
 }
 
 export interface MistakeRecord extends SyncFields {

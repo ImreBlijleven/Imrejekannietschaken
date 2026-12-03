@@ -20,7 +20,7 @@ export interface TheoryStep extends TheoryMarks {
 
 export interface TheoryPage {
   id: string;
-  section: "eindspel" | "tactiek" | "opening";
+  section: "eindspel" | "tactiek" | "opening" | "aanval";
   title: string;
   core: string; // samenvatting van de techniek in 1-2 zinnen
   goal: string; // hoofddoel in één zin
@@ -34,7 +34,7 @@ export interface TheoryPage {
   lichessId?: string; // stelling komt uit deze Lichess-puzzel (CC0)
 }
 
-export type Practice = { position: string } | { theme: string } | { opening: string };
+export type Practice = { position: string } | { theme: string } | { opening: string } | { lesson: string };
 
 /** Korte schrijfwijze voor een stap. */
 const s = (san: string, why?: string, marks: TheoryMarks = {}): TheoryStep => ({ san, why, ...marks });
@@ -963,7 +963,67 @@ const OPENING_PAGES: TheoryPage[] = OPENING_THEORY.map((o) => {
   };
 });
 
-export const THEORY: TheoryPage[] = [...OTHER, ...OPENING_PAGES];
+/** Aanvalsplannen: de hele aanval als modellijn, van de opening tot de aanvalsopstelling. */
+const ATTACK_PAGES: TheoryPage[] = [
+  {
+    id: "pillsbury",
+    section: "aanval",
+    title: "Pillsbury-aanval",
+    core: "In het geweigerde Damegambiet zet wit een paard op e5, gesteund door f4. Loper en dame richten zich samen op h7. Slaat zwart op e5, dan slaat f4 terug en gaat de f-lijn open.",
+    goal: "Een aanvalsopstelling bouwen tegen de zwarte koning: Bd3, rokeren, Ne5, f4, en de dame via f3 naar h3.",
+    fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    side: "w",
+    start: { text: "De aanval begint in de opening: eerst de theorie van het geweigerde Damegambiet, dan het plan." },
+    steps: [
+      s("d4", "Wit bezet het centrum."),
+      s("d5"),
+      s("c4", "Het Damegambiet: wit valt d5 aan."),
+      s("e6", "Zwart weigert en dekt d5."),
+      s("Nc3", "Valt d5 nog een keer aan."),
+      s("Nf6"),
+      s("Bg5", "Pent het paard dat d5 verdedigt."),
+      s("Be7"),
+      s("e3", "Opent de loper op f1."),
+      s("O-O"),
+      s("Nf3", "Ontwikkelt; dit paard gaat straks naar e5."),
+      s("Nbd7"),
+      s("Rc1", "De toren alvast naar de c-lijn."),
+      s("b6", "Zwart wil de loper op b7."),
+      s("cxd5", "Wit ruilt op d5: de structuur ligt vast en e5 wordt een sterk veld."),
+      s("exd5"),
+      s("Bd3", "Stap 1: de loper richt zich op h7.", { arrows: [["d3", "h7", "plan"]] }),
+      s("Bb7"),
+      s("O-O", "Stap 2: rokeren. De toren staat nu achter de f-pion."),
+      s("c5", "Zwart zoekt tegenspel in het centrum."),
+      s("Ne5", "Stap 3: het paard op e5, de spil van de aanval.", { squares: ["e5"] }),
+      s("c4", "Zwart valt de loper aan."),
+      s("Bb1", "De loper wijkt, maar blijft op de diagonaal naar h7.", { arrows: [["b1", "h7", "plan"]] }),
+      s("a6"),
+      s("f4", "Stap 4: f4 steunt het paard. Slaat zwart op e5, dan gaat de f-lijn open.", {
+        arrows: [["f4", "e5", "plan"]],
+      }),
+      s("b5", "Zwart valt aan op de damevleugel."),
+      s("Qf3", "Stap 5: de dame naar de koningsvleugel.", { arrows: [["f3", "h3", "idee"]] }),
+      s("Re8"),
+      s("Qh3", "Stap 6: dame en loper vallen samen h7 aan.", {
+        arrows: [
+          ["h3", "h7", "dreiging"],
+          ["b1", "h7", "dreiging"],
+        ],
+      }),
+      s("Nf8", "Zwart moet h7 verdedigen. De opstelling staat; nu zoekt wit de doorbraak."),
+    ],
+    remember: [
+      "Eerst de structuur: na cxd5 exd5 wordt e5 een sterk veld.",
+      "Paard op e5, gesteund door f4; loper en dame samen tegen h7.",
+      "Houd de loper op de diagonaal b1–h7, ook als hij verjaagd wordt.",
+      "Controleer bij elke stap of hij nu kan: een goed plan op het verkeerde moment kost materiaal.",
+    ],
+    practice: { lesson: "pillsbury" },
+  },
+];
+
+export const THEORY: TheoryPage[] = [...OTHER, ...OPENING_PAGES, ...ATTACK_PAGES];
 
 export function theoryPage(id: string): TheoryPage | undefined {
   return THEORY.find((t) => t.id === id);
@@ -971,6 +1031,13 @@ export function theoryPage(id: string): TheoryPage | undefined {
 
 /** Id van de theoriepagina bij een oefening of puzzelthema, als die er is. */
 export function theoryFor(practice: Practice): string | undefined {
-  const key = (p: Practice) => ("position" in p ? `p:${p.position}` : "theme" in p ? `t:${p.theme}` : `o:${p.opening}`);
+  const key = (p: Practice) =>
+    "position" in p
+      ? `p:${p.position}`
+      : "theme" in p
+        ? `t:${p.theme}`
+        : "opening" in p
+          ? `o:${p.opening}`
+          : `l:${p.lesson}`;
   return THEORY.find((t) => key(t.practice) === key(practice))?.id;
 }
