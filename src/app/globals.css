@@ -111,6 +111,25 @@ li {
   outline-offset: 2px;
   border-radius: 6px;
 }
+/* De inhoud krijgt focus via de link "Naar de inhoud"; daar geen ring om de hele pagina. */
+main:focus {
+  outline: none;
+}
+
+/* Klikbaar = handje (Tailwind v4 zet dat standaard uit) en geen dubbeltik-zoomvertraging op aanraakschermen. */
+:where(button:not(:disabled), a[href], [role="radio"], [role="switch"], summary) {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/*
+ * Directe reactie bij indrukken, ook voor rijen en links zonder eigen indrukstijl. Alleen ondoorzichtigheid:
+ * de maat verandert niet, dus niets verspringt. :where houdt de specificiteit op 0, zodat componenten met een
+ * eigen :active-stijl die gewoon houden.
+ */
+:where(button:not(:disabled), a[href], [role="radio"]):active {
+  opacity: 0.7;
+}
 
 /* Zijmarges die buiten de notch blijven (liggende telefoon): minimaal de gewone marge. */
 .safe-x {

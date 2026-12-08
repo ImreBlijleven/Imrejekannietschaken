@@ -205,7 +205,7 @@ export function TheoryView({ page }: { page: TheoryPage }) {
               <button
                 onClick={() => go(i + 1)}
                 aria-current={step === i + 1 ? "step" : undefined}
-                className={`san min-h-11 rounded-md px-2.5 text-sm ${
+                className={`san min-h-11 min-w-11 rounded-md px-2.5 text-sm ${
                   step === i + 1
                     ? "bg-[var(--accent)] text-[var(--on-accent)]"
                     : "bg-[var(--panel)] hover:bg-[var(--border)]"

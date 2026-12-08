@@ -55,7 +55,7 @@ export function NavBar() {
               key={href}
               href={href}
               aria-current={on ? "page" : undefined}
-              className={`flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] ${
+              className={`flex min-h-14 flex-col items-center justify-center gap-1 text-xs ${
                 on ? "font-semibold text-[var(--accent-ink)]" : "text-[var(--muted)]"
               }`}
             >
