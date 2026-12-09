@@ -13,12 +13,16 @@ const index = new Map(moves.map((m, i) => [m, i]));
 ort.env.wasm.numThreads = 1;
 const session = await ort.InferenceSession.create(readFileSync("public/maia/maia2-rapid-fp16.onnx"));
 let problems = 0;
+const fail = (msg: string) => {
+  problems++;
+  console.log(msg);
+};
 for (const r of refs) {
   const ones = Array.from(encodeBoard(r.fen).tensor).flatMap((v, i) => (v ? [i] : []));
-  if (JSON.stringify(ones) !== JSON.stringify(r.ones)) (problems++, console.log("✗ codering:", r.fen));
+  if (JSON.stringify(ones) !== JSON.stringify(r.ones)) fail(`✗ codering: ${r.fen}`);
   const legal = legalMoveIndices(r.fen, index);
   if (JSON.stringify(legal.map((m) => m.index).sort((a, b) => a - b)) !== JSON.stringify(r.legal))
-    (problems++, console.log("✗ legale zetten:", r.fen));
+    fail(`✗ legale zetten: ${r.fen}`);
   if (!r.best1550) continue;
   const e = new ort.Tensor("int64", BigInt64Array.from([BigInt(maiaEloBucket(1550))]), [1]);
   const out = await session.run({
@@ -27,7 +31,7 @@ for (const r of refs) {
     elo_oppo: e,
   });
   const best = moveProbabilities(out.logits.data as Float32Array, legal)[0].uci;
-  if (best !== r.best1550) (problems++, console.log(`✗ beste zet ${best}, verwacht ${r.best1550}:`, r.fen));
+  if (best !== r.best1550) fail(`✗ beste zet ${best}, verwacht ${r.best1550}: ${r.fen}`);
 }
 console.log(
   problems
