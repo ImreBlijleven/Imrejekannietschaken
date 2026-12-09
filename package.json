@@ -7,18 +7,20 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "postinstall": "node scripts/copy-stockfish.mjs",
+    "postinstall": "node scripts/copy-stockfish.mjs && node scripts/copy-ort.mjs",
     "testset": "tsx --env-file-if-exists=.env.local scripts/testset.mts",
     "typecheck": "tsc --noEmit",
     "check-drills": "tsx scripts/check-drills.mts",
     "check-puzzles": "tsx scripts/check-puzzles.mts",
-    "check-theory": "tsx scripts/check-theory.mts"
+    "check-theory": "tsx scripts/check-theory.mts",
+    "check-maia": "tsx scripts/check-maia.mts"
   },
   "dependencies": {
     "chess.js": "^1.4.0",
     "dexie": "^4.4.7",
     "lucide-react": "^1.77.0",
     "next": "16.4.6",
+    "onnxruntime-web": "^1.31.1",
     "openai": "^7.62.0",
     "react": "19.3.0",
     "react-chessboard": "^5.12.1",

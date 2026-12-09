@@ -7,6 +7,12 @@ je vaak maakt.
 ## Functies
 
 - **Spelen tegen Stockfish** met een Elo-slider (400–3000), als wit of zwart.
+- **Of tegen een menselijke tegenstander: Maia-2** ([CSSLab, MIT](https://github.com/CSSLab/maia2)), een netwerk dat
+  zetten voorspelt zoals mensen van een bepaalde rating ze spelen (niveaus van onder 1100 tot 2000+). Het draait in de
+  browser met onnxruntime-web (fp16, ±42 MB + runtime ±15 MB, één keer gedownload en daarna bewaard). Maia-2 is getraind
+  zonder de eerste 10 zetten van elke partij; daarom speelt de tegenstander in de opening een theoriezet uit de
+  openingslijnen van de app, of anders Stockfish op dezelfde Elo, en vanaf zet 11 Maia. Bedenktijd: langer als Maia twijfelt.
+  `npm run check-maia` vergelijkt de koppeling met referenties uit de officiële Python-implementatie.
 - **Trainingsmodus**: beoordeling na elke zet (Beste / Goed / Onnauwkeurig / Fout / Blunder), pauze na een fout
   en zet terugnemen. **Partijmodus**: zonder hulp spelen, analyse na afloop.
 - **Coach-chat** per zet. Noem je een zet in je vraag ("wat als Nf3?"), dan analyseert Stockfish die eerst.

@@ -10,6 +10,7 @@ import { LESSON_MOVES, lessonFor } from "@/lib/training/lessons";
 import { OPENINGS, openingName, type Side } from "@/lib/training/drills";
 import { theoryFor } from "@/lib/training/theory";
 import { EloPicker, useStoredElo } from "./EloPicker";
+import { OpponentPicker, useOpponentPreparation, useStoredOpponent } from "./OpponentPicker";
 import { Button, IconButton, KEYS, Segmented, useKeyShortcuts } from "./ui";
 
 const SIDE_KEY = "schaakcoach.oefenkant";
@@ -39,6 +40,8 @@ export function LessonIntro({ id }: { id: string }) {
   const side = drill ? (chosenSide ?? initialSide) : lesson.side;
   const title = drill ? openingName(drill, side) : lesson.title;
   const [elo, setElo] = useStoredElo();
+  const [opponent, setOpponent] = useStoredOpponent();
+  const prep = useOpponentPreparation();
   const [mode, setMode] = useState<GameMode>("training");
   const [starting, setStarting] = useState(false);
   const theory = theoryFor({ lesson: lesson.id }) ?? theoryFor({ opening: lesson.opening });
@@ -46,8 +49,15 @@ export function LessonIntro({ id }: { id: string }) {
   useKeyShortcuts((key) => (key === "Escape" ? (back(), true) : false));
 
   async function start() {
+    if (!(await prep.prepare(opponent))) return;
     setStarting(true);
-    await startGameFrom(router, side, elo, { source: `les:${lesson.id}`, lesson: lesson.id, opening: title }, mode);
+    await startGameFrom(
+      router,
+      side,
+      elo,
+      { source: `les:${lesson.id}`, lesson: lesson.id, opening: title, opponent },
+      mode,
+    );
   }
 
   return (
@@ -127,6 +137,8 @@ export function LessonIntro({ id }: { id: string }) {
         />
       )}
 
+      <OpponentPicker value={opponent} onChange={setOpponent} />
+
       <EloPicker elo={elo} onChange={setElo} />
 
       <div className="space-y-2">
@@ -146,9 +158,10 @@ export function LessonIntro({ id }: { id: string }) {
         </p>
       </div>
 
-      <Button variant="primary" block className="min-h-14 text-base" onClick={start} disabled={starting}>
-        {starting && <LoaderCircle className="size-4 animate-spin" aria-hidden />} Start de les
+      <Button variant="primary" block className="min-h-14 text-base" onClick={start} disabled={starting || prep.busy}>
+        {(starting || prep.busy) && <LoaderCircle className="size-4 animate-spin" aria-hidden />} Start de les
       </Button>
+      {prep.status}
 
       {theory && (
         <Link

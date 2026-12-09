@@ -7,7 +7,9 @@ import { detectPattern } from "../chess/patterns";
 import { uciLineToSan, uciToMove } from "../chess/uci";
 import { getRepository } from "../db/dexie-repository";
 import { newId, now } from "../db/repository";
-import { SCHEMA_VERSION, type GameMode, type GameRecord, type PlyRecord } from "../db/types";
+import { SCHEMA_VERSION, type GameMode, type GameRecord, type Opponent, type PlyRecord } from "../db/types";
+import { maiaMove } from "../chess/maia";
+import { bookMoveAt } from "../training/book";
 import { analyse } from "./analysis";
 import { PLAN_MAX_DROP, PLAN_MOVES, SURVIVE_MOVES } from "../training/drills";
 import { lessonFinished, lessonOf } from "./lesson-flow";
@@ -29,7 +31,8 @@ const OLD_LEVEL_NAMES: Record<number, string> = {
   20: "Maximaal",
 };
 
-export function strengthName(game: Pick<GameRecord, "elo" | "level">): string {
+export function strengthName(game: Pick<GameRecord, "elo" | "level" | "opponent">): string {
+  if (game.opponent === "maia" && game.elo !== undefined) return `Maia ${game.elo}`;
   if (game.elo !== undefined) return `Elo ${game.elo < STOCKFISH_ELO_MIN ? "≈" : ""}${game.elo}`;
   return OLD_LEVEL_NAMES[game.level] ?? `Niveau ${game.level}`;
 }
@@ -46,6 +49,7 @@ export function newGame(
     opening?: string;
     hints?: boolean;
     lesson?: string; // id van een les-partij
+    opponent?: Opponent;
   },
 ): GameRecord {
   const ts = now();
@@ -67,6 +71,7 @@ export function newGame(
     goal: from?.goal,
     opening: from?.opening,
     hints: from?.hints,
+    opponent: from?.opponent,
     lesson: from?.lesson ? { id: from.lesson, done: [], failed: [] } : undefined,
   };
   // Openingszetten uit een oefening alvast spelen (zonder beoordeling).
@@ -172,7 +177,9 @@ let configuredElo: number | null = null;
 export async function opponentMove(
   fen: string,
   elo: number,
+  opponent: Opponent = "stockfish",
 ): Promise<{ from: string; to: string; promotion?: string } | null> {
+  if (opponent === "maia") return humanMove(fen, elo);
   const engine = getOpponentEngine();
   const target = Math.max(STOCKFISH_ELO_MIN, Math.min(3190, elo));
   if (configuredElo !== target) {
@@ -197,6 +204,36 @@ export async function opponentMove(
   const movetime = elo < 1800 ? 400 : elo < 2400 ? 800 : 1200;
   const res = await engine.analyse(fen, { movetime });
   return res.bestMove ? uciToMove(res.bestMove) : null;
+}
+
+/** Tot en met deze zet kent Maia-2 de opening niet (getraind zonder de eerste 10 zetten van elke partij). */
+const MAIA_FROM_MOVE = 11;
+
+/**
+ * Menselijke tegenstander. In de opening: een theoriezet uit de openingslijnen van de app als die er is, anders
+ * Stockfish op deze Elo (Maia-2 heeft de opening niet geleerd). Daarna kiest Maia-2 een zet zoals een mens van
+ * deze rating. Bedenktijd: korter bij een voor de hand liggende zet, langer als Maia twijfelt, met wat toeval.
+ */
+async function humanMove(fen: string, elo: number): Promise<{ from: string; to: string; promotion?: string } | null> {
+  const started = Date.now();
+  const wait = async (ms: number) => {
+    const rest = ms - (Date.now() - started);
+    if (rest > 0) await new Promise((r) => setTimeout(r, rest));
+  };
+  const book = bookMoveAt(fen);
+  if (book) {
+    await wait(400 + Math.random() * 800);
+    return uciToMove(book);
+  }
+  if (Number(fen.split(" ")[5]) < MAIA_FROM_MOVE) {
+    const mv = await opponentMove(fen, elo, "stockfish");
+    await wait(600 + Math.random() * 1200);
+    return mv;
+  }
+  const pick = await maiaMove(fen, elo);
+  if (!pick) return null;
+  await wait(500 + pick.uncertainty * 2000 + Math.random() * 500);
+  return uciToMove(pick.uci);
 }
 
 /** Zet status/uitslag als de partij voorbij is. Geeft true als de partij klaar is. */

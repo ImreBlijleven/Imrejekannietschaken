@@ -46,3 +46,6 @@ next-env.d.ts
 
 # testset-uitvoer
 testset-resultaat.md
+
+# onnxruntime-web runtime voor Maia-2 (gekopieerd bij npm install)
+/public/ort

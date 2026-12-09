@@ -15,6 +15,8 @@ interface SyncFields {
 }
 
 export type GameMode = "training" | "partij";
+/** Stockfish (sterkte beperkt) of Maia-2 (speelt als een mens van die rating). */
+export type Opponent = "stockfish" | "maia";
 export type GameStatus = "bezig" | "afgelopen";
 
 /** Eén halve zet in een partij, met engine-informatie. */
@@ -43,6 +45,7 @@ export interface GameRecord extends SyncFields {
   playerColor: "w" | "b";
   level: number; // (oud) Stockfish Skill Level 0..20, voor partijen van vóór de Elo-slider
   elo?: number; // sterkte van de computer in Elo
+  opponent?: Opponent; // wie de zetten van de computer kiest (standaard Stockfish)
   mode: GameMode;
   status: GameStatus;
   result?: string; // "1-0", "0-1", "1/2-1/2", "*"

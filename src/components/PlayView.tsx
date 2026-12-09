@@ -4,7 +4,7 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } fro
 import { Chessboard, type Arrow } from "react-chessboard";
 import { Check, ChevronLeft, ChevronRight, Circle, Flag, Lightbulb, LoaderCircle, Undo2, X } from "lucide-react";
 import { getRepository } from "@/lib/db/dexie-repository";
-import type { GameMode, GameRecord, PlyRecord } from "@/lib/db/types";
+import type { GameMode, GameRecord, Opponent, PlyRecord } from "@/lib/db/types";
 import {
   applyMove,
   biggestMistakes,
@@ -37,6 +37,7 @@ import {
 } from "@/lib/client/lesson-flow";
 import { CoachChat } from "./CoachChat";
 import { EloPicker, useStoredElo } from "./EloPicker";
+import { OpponentPicker, useOpponentPreparation, useStoredOpponent } from "./OpponentPicker";
 import { EvalBar, evalAt } from "./EvalBar";
 import { HintButton, HintText, hintBoard } from "./Hint";
 import { DrawButton, useArrowDrawing } from "./ArrowDrawing";
@@ -56,13 +57,15 @@ function Setup({
   ongoing,
   onResume,
 }: {
-  onStart: (c: "w" | "b", elo: number, mode: GameMode, hints: boolean) => void;
+  onStart: (c: "w" | "b", elo: number, mode: GameMode, hints: boolean, opponent: Opponent) => void;
   ongoing: GameRecord | null;
   onResume: () => void;
 }) {
   const [color, setColor] = useState<"w" | "b" | "random">("w");
   const [elo, setElo] = useStoredElo();
   const [mode, setMode] = useState<GameMode>("training");
+  const [opponent, setOpponent] = useStoredOpponent();
+  const prep = useOpponentPreparation();
   const [allowHints, setAllowHints] = useState(false);
 
   return (
@@ -95,6 +98,8 @@ function Setup({
         ]}
       />
 
+      <OpponentPicker value={opponent} onChange={setOpponent} />
+
       <EloPicker elo={elo} onChange={setElo} />
 
       <Segmented
@@ -119,17 +124,21 @@ function Setup({
         variant="primary"
         block
         className="min-h-14 text-base"
-        onClick={() =>
+        disabled={prep.busy}
+        onClick={async () => {
+          if (!(await prep.prepare(opponent))) return;
           onStart(
             color === "random" ? (Math.random() < 0.5 ? "w" : "b") : color,
             elo,
             mode,
             mode === "partij" && allowHints,
-          )
-        }
+            opponent,
+          );
+        }}
       >
-        Start
+        {prep.busy && <LoaderCircle className="size-4 animate-spin" aria-hidden />} Start
       </Button>
+      {prep.status}
     </div>
   );
 }
@@ -424,7 +433,7 @@ export function PlayView() {
     // Les-partij: zolang de theorie loopt speelt de tegenstander een theoriezet.
     const book = lessonBookReply(g);
     if (book) await new Promise((r) => setTimeout(r, 400));
-    const mv = book ?? (await opponentMove(chess.fen(), g.elo ?? 1320 + g.level * 90));
+    const mv = book ?? (await opponentMove(chess.fen(), g.elo ?? 1320 + g.level * 90, g.opponent));
     if (gameRef.current !== g) return; // partij is intussen gewisseld
     const ply = mv ? applyMove(g, mv) : null;
     if (ply) {
@@ -484,12 +493,12 @@ export function PlayView() {
     [commit, runOpponent],
   );
 
-  async function start(color: "w" | "b", elo: number, mode: GameMode, hints = false) {
+  async function start(color: "w" | "b", elo: number, mode: GameMode, hints = false, opponent: Opponent = "stockfish") {
     if (ongoing) {
       // Een openstaande partij wordt afgesloten als je een nieuwe begint.
       await repo.saveGame({ ...ongoing, status: "afgelopen", result: "*", endReason: "afgebroken" });
     }
-    const g = newGame(color, elo, mode, { hints });
+    const g = newGame(color, elo, mode, { hints, opponent });
     gameRef.current = g;
     setSelected(null);
     setMoveFrom(null);
