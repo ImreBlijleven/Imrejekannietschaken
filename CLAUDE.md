@@ -17,6 +17,7 @@
 - Na wijzigingen in `src/lib/training/theory.ts`: `npm run check-theory`.
 - Na wijzigingen in `src/lib/chess/maia-encode.ts` of `public/maia/`: `npm run check-maia`.
 - Controleer exitcodes per commando, niet via een pipe die de status verbergt.
+- Hooks (`.claude/settings.json`, scripts in `.claude/hooks/`) draaien deze controles automatisch bij Stop, linten elk bewerkt bestand en vragen toestemming bij push naar `main`/`test` of force-push. `npm run build` draait niet automatisch: zelf doen.
 
 ## Onderhoud van dit bestand
 - Alleen regels en valkuilen die niet uit de code af te lezen zijn; uitleg over features hoort in de README.

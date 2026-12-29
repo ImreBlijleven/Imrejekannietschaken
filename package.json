@@ -9,7 +9,7 @@
     "lint": "eslint",
     "postinstall": "node scripts/copy-stockfish.mjs && node scripts/copy-ort.mjs",
     "testset": "tsx --env-file-if-exists=.env.local scripts/testset.mts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "check-drills": "tsx scripts/check-drills.mts",
     "check-puzzles": "tsx scripts/check-puzzles.mts",
     "check-theory": "tsx scripts/check-theory.mts",
