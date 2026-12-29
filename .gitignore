@@ -49,3 +49,6 @@ testset-resultaat.md
 
 # onnxruntime-web runtime voor Maia-2 (gekopieerd bij npm install)
 /public/ort
+
+# Claude Code hook-status (per container)
+/.claude/.hook-state/
